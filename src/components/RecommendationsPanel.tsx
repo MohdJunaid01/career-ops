@@ -1,9 +1,9 @@
 "use client";
 
 import {
-  AlertTriangle,
   ArrowRight,
   CheckCircle2,
+  CircleDot,
   Compass,
   Loader2,
   RefreshCw,
@@ -27,6 +27,9 @@ interface RecommendationsPanelProps {
   onGoOnboarding: () => void;
 }
 
+const FOCUS_RING =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-black";
+
 export function RecommendationsPanel({
   profile,
   recommendations,
@@ -40,18 +43,18 @@ export function RecommendationsPanel({
 }: RecommendationsPanelProps) {
   if (!profile) {
     return (
-      <section className="rounded-2xl border border-slate-200 bg-white p-7 text-center shadow-sm">
-        <Compass className="mx-auto h-9 w-9 text-slate-400" />
-        <h2 className="mt-3 text-lg font-semibold text-slate-900">
+      <section className="rounded-xl border border-white/12 bg-[#050508] p-8 text-center">
+        <Compass className="mx-auto h-9 w-9 text-white/45" />
+        <h2 className="mt-3 text-lg font-semibold text-white">
           Complete Onboarding First
         </h2>
-        <p className="mx-auto mt-1 max-w-md text-sm text-slate-600">
-          Gemini needs your stage, interests, skills, weekly availability, and budget to compute personalized career tracks.
+        <p className="mx-auto mt-1 max-w-md text-sm text-white/60">
+          Set your stage, pathway, skills, weekly availability, and budget to compute tailored career paths.
         </p>
         <button
           type="button"
           onClick={onGoOnboarding}
-          className="mt-4 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800"
+          className={`mt-4 rounded-xl border border-white/30 bg-[#0C2042] px-4 py-2 text-sm font-semibold text-white hover:border-white/60 ${FOCUS_RING}`}
         >
           Go to Onboarding
         </button>
@@ -60,21 +63,15 @@ export function RecommendationsPanel({
   }
 
   return (
-    <section className="space-y-5">
-      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+    <section className="space-y-6">
+      <div className="flex flex-col gap-3 rounded-xl border border-white/12 bg-[#050508] p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-lg font-semibold text-slate-900">
+            <h2 className="text-xl font-semibold text-white">
               Career Path Recommendations
             </h2>
             {recommendations && (
-              <span
-                className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${
-                  recommendations.provider === "demo"
-                    ? "border-amber-200 bg-amber-50 text-amber-800"
-                    : "border-emerald-200 bg-emerald-50 text-emerald-800"
-                }`}
-              >
+              <span className="rounded-xl border border-white/25 bg-[#071329] px-2.5 py-0.5 text-xs font-medium text-white/85">
                 {recommendations.provider === "agy-cli"
                   ? `Antigravity CLI (Local) · ${recommendations.model}`
                   : recommendations.provider === "demo"
@@ -83,10 +80,10 @@ export function RecommendationsPanel({
               </span>
             )}
           </div>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-white/65">
             {recommendations
               ? recommendations.studentSummary
-              : `Tailored for ${profile.stage} · ${profile.weeklyHours} hrs/wk · ${profile.budget}`}
+              : `Tailored for ${profile.stage} · ${profile.domain ?? "Engineering"} · ${profile.weeklyHours} hrs/wk · ${profile.budget}`}
           </p>
         </div>
 
@@ -94,7 +91,7 @@ export function RecommendationsPanel({
           type="button"
           onClick={onRetryRecommendations}
           disabled={isGeneratingRecs}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-white/25 bg-black px-3.5 py-2 text-xs font-semibold text-white transition duration-200 hover:border-white/50 disabled:opacity-50 ${FOCUS_RING}`}
         >
           {isGeneratingRecs ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -108,20 +105,20 @@ export function RecommendationsPanel({
       {errorMessage && (
         <div
           role="alert"
-          className="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-rose-900"
+          className="rounded-xl border border-dashed border-white/45 bg-[#071329] p-5 text-white"
         >
           <div className="flex items-start gap-3">
-            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-rose-700" />
+            <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-white" />
             <div className="flex-1">
               <h3 className="text-sm font-semibold">
                 AI Request Failed (No Fallback Disguised as Live Output)
               </h3>
-              <p className="mt-1 text-sm text-rose-800">{errorMessage}</p>
+              <p className="mt-1 text-sm text-white/75">{errorMessage}</p>
               <button
                 type="button"
                 onClick={onRetryRecommendations}
                 disabled={isGeneratingRecs}
-                className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-rose-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-800"
+                className={`mt-3 inline-flex items-center gap-1.5 rounded-xl border border-white/40 bg-[#0C2042] px-3 py-1.5 text-xs font-semibold text-white hover:border-white/70 ${FOCUS_RING}`}
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 Retry Analysis
@@ -136,14 +133,14 @@ export function RecommendationsPanel({
           {[1, 2, 3].map((idx) => (
             <div
               key={idx}
-              className="animate-pulse rounded-2xl border border-slate-200 bg-white p-5"
+              className="animate-pulse rounded-xl border border-white/12 bg-[#050508] p-5"
             >
-              <div className="h-5 w-2/3 rounded bg-slate-200" />
-              <div className="mt-2 h-4 w-full rounded bg-slate-100" />
+              <div className="h-5 w-2/3 rounded bg-white/10" />
+              <div className="mt-2 h-4 w-full rounded bg-white/5" />
               <div className="mt-4 space-y-2">
-                <div className="h-3 w-5/6 rounded bg-slate-100" />
-                <div className="h-3 w-4/6 rounded bg-slate-100" />
-                <div className="h-3 w-3/4 rounded bg-slate-100" />
+                <div className="h-3 w-5/6 rounded bg-white/5" />
+                <div className="h-3 w-4/6 rounded bg-white/5" />
+                <div className="h-3 w-3/4 rounded bg-white/5" />
               </div>
             </div>
           ))}
@@ -159,21 +156,21 @@ export function RecommendationsPanel({
             return (
               <article
                 key={rec.id}
-                className={`flex flex-col justify-between rounded-2xl border bg-white p-5 shadow-sm transition ${
+                className={`flex flex-col justify-between rounded-xl border p-5 transition duration-200 ${
                   isSelected
-                    ? "border-teal-600 ring-2 ring-teal-600/20"
-                    : "border-slate-200 hover:border-slate-300"
+                    ? "co-focal-panel border-white/55"
+                    : "co-surface-panel border-white/12 hover:border-white/30"
                 }`}
               >
                 <div className="space-y-4">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <h3 className="text-base font-semibold text-slate-900">
+                      <h3 className="text-base font-semibold text-white">
                         {rec.title}
                       </h3>
-                      <p className="mt-1 text-xs text-slate-600">{rec.tagline}</p>
+                      <p className="mt-1 text-xs text-white/65">{rec.tagline}</p>
                     </div>
-                    <span className="shrink-0 rounded-lg bg-teal-50 px-2.5 py-1 text-xs font-bold text-teal-800">
+                    <span className="shrink-0 rounded-xl border border-white/25 bg-black/70 px-2.5 py-1 text-xs font-bold tabular-nums text-white">
                       {rec.fitScore}% Fit
                     </span>
                   </div>
@@ -182,24 +179,24 @@ export function RecommendationsPanel({
                     {rec.targetRoles.map((role) => (
                       <span
                         key={role}
-                        className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700"
+                        className="rounded-xl border border-white/12 bg-black/60 px-2.5 py-0.5 text-[11px] font-medium text-white/80"
                       >
                         {role}
                       </span>
                     ))}
-                    <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
-                      ~{rec.estimatedWeeksToReady} wks to ready
+                    <span className="rounded-xl border border-white/20 bg-[#071329] px-2.5 py-0.5 text-[11px] font-medium text-white/85">
+                      ~{rec.estimatedWeeksToReady} wks
                     </span>
                   </div>
 
                   <div>
-                    <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <h4 className="text-[11px] font-semibold uppercase tracking-wider text-white/50">
                       Why It Fits You
                     </h4>
-                    <ul className="mt-1.5 space-y-1 text-xs text-slate-700">
+                    <ul className="mt-1.5 space-y-1 text-xs text-white/80">
                       {rec.reasons.map((r, i) => (
                         <li key={i} className="flex items-start gap-1.5">
-                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-teal-600" />
+                          <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-white" />
                           <span>{r}</span>
                         </li>
                       ))}
@@ -207,10 +204,10 @@ export function RecommendationsPanel({
                   </div>
 
                   <div>
-                    <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <h4 className="text-[11px] font-semibold uppercase tracking-wider text-white/50">
                       Prerequisites
                     </h4>
-                    <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs text-slate-700">
+                    <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs text-white/75">
                       {rec.prerequisites.map((p, i) => (
                         <li key={i}>{p}</li>
                       ))}
@@ -218,13 +215,13 @@ export function RecommendationsPanel({
                   </div>
 
                   <div>
-                    <h4 className="text-xs font-semibold uppercase tracking-wide text-rose-700">
+                    <h4 className="text-[11px] font-semibold uppercase tracking-wider text-white/50">
                       Gaps to Close
                     </h4>
-                    <ul className="mt-1.5 space-y-1 text-xs text-slate-700">
+                    <ul className="mt-1.5 space-y-1 text-xs text-white/80">
                       {rec.gaps.map((g, i) => (
                         <li key={i} className="flex items-start gap-1.5">
-                          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+                          <CircleDot className="mt-0.5 h-3.5 w-3.5 shrink-0 text-white/60" />
                           <span>{g}</span>
                         </li>
                       ))}
@@ -236,10 +233,10 @@ export function RecommendationsPanel({
                   type="button"
                   disabled={Boolean(generatingPathId)}
                   onClick={() => onSelectPath(rec)}
-                  className={`mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition disabled:opacity-60 ${
+                  className={`mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition duration-200 disabled:opacity-50 ${FOCUS_RING} ${
                     isSelected
-                      ? "bg-teal-700 text-white hover:bg-teal-800"
-                      : "bg-slate-900 text-white hover:bg-slate-800"
+                      ? "border-white bg-white text-black hover:bg-white/90"
+                      : "border-white/30 bg-[#0C2042] text-white hover:border-white/65"
                   }`}
                 >
                   {isBuildingThis ? (
@@ -249,7 +246,9 @@ export function RecommendationsPanel({
                     </>
                   ) : (
                     <>
-                      {isSelected ? "Regenerate Roadmap for Path" : "Choose Path & Build Roadmap"}
+                      {isSelected
+                        ? "Regenerate Roadmap for Path"
+                        : "Choose Path & Build Roadmap"}
                       <ArrowRight className="h-4 w-4" />
                     </>
                   )}

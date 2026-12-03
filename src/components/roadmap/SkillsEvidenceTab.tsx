@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, Clock, CircleDashed } from "lucide-react";
+import { Check, CircleDashed, Clock } from "lucide-react";
 import type {
   CertificateEvidence,
   ProjectSubmission,
@@ -27,16 +27,16 @@ export function SkillsEvidenceTab({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/12 bg-[#050508] p-5">
         <div>
-          <h3 className="text-base font-semibold text-slate-900">
-            Required Skills & Evidence Matrix
+          <h3 className="text-base font-semibold text-white">
+            Required Skills &amp; Evidence Matrix
           </h3>
-          <p className="mt-0.5 text-xs text-slate-600">
-            Skills become <strong>Verified</strong> via onboarding baseline, completed milestones, rubric-passing GitHub projects, or confirmed certificates.
+          <p className="mt-0.5 text-xs text-white/60">
+            Skills become Verified via onboarding baseline, completed milestones, rubric-passing projects, or confirmed certificates.
           </p>
         </div>
-        <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
+        <span className="rounded-xl border border-white/30 bg-[#0C2042] px-3 py-1 text-xs font-semibold tabular-nums text-white">
           {verified} / {skills.length} Verified
         </span>
       </div>
@@ -45,29 +45,27 @@ export function SkillsEvidenceTab({
         {skills.map((item) => (
           <article
             key={item.skill}
-            className={`rounded-2xl border p-4 ${
+            className={`rounded-xl border p-4 transition duration-200 ${
               item.status === "verified"
-                ? "border-emerald-200 bg-emerald-50/40"
+                ? "co-surface-panel border-white/30"
                 : item.status === "in_progress"
-                  ? "border-teal-200 bg-white"
-                  : "border-slate-200 bg-white"
+                  ? "border-white/20 bg-[#071329]/50"
+                  : "border-dashed border-white/20 bg-[#050508]"
             }`}
           >
             <div className="flex items-center justify-between gap-2">
-              <h4 className="text-sm font-semibold text-slate-900">
-                {item.skill}
-              </h4>
+              <h4 className="text-sm font-semibold text-white">{item.skill}</h4>
               <span
-                className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-0.5 text-[11px] font-semibold ${
                   item.status === "verified"
-                    ? "bg-emerald-100 text-emerald-900"
+                    ? "border border-white bg-white text-black"
                     : item.status === "in_progress"
-                      ? "bg-teal-100 text-teal-900"
-                      : "bg-slate-100 text-slate-700"
+                      ? "border border-white/40 bg-[#0C2042] text-white"
+                      : "border border-dashed border-white/30 bg-black text-white/65"
                 }`}
               >
                 {item.status === "verified" ? (
-                  <CheckCircle2 className="h-3 w-3" />
+                  <Check className="h-3 w-3" />
                 ) : item.status === "in_progress" ? (
                   <Clock className="h-3 w-3" />
                 ) : (
@@ -81,7 +79,7 @@ export function SkillsEvidenceTab({
               </span>
             </div>
 
-            <ul className="mt-2 space-y-1 text-xs text-slate-600">
+            <ul className="mt-2.5 space-y-1 text-xs text-white/70">
               {item.sources.map((src, idx) => (
                 <li key={idx}>• {src}</li>
               ))}

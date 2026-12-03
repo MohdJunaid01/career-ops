@@ -27,6 +27,9 @@ interface CertificationsTabProps {
   ) => void;
 }
 
+const FOCUS_RING =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#050508]";
+
 export function CertificationsTab({
   profile,
   certificates,
@@ -88,14 +91,13 @@ export function CertificationsTab({
 
   return (
     <div className="space-y-6">
-      {/* Learning & Certification Options */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="co-surface-panel rounded-xl border border-white/12 p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-base font-semibold text-slate-900">
-              Free & Paid Learning & Certification Options
+            <h3 className="text-base font-semibold text-white">
+              Free &amp; Paid Learning &amp; Certification Options
             </h3>
-            <p className="mt-0.5 text-xs text-slate-600">
+            <p className="mt-0.5 text-xs text-white/65">
               Attach a local certificate file (PDF, PNG, JPG, WEBP ≤ 1 MB), then review and explicitly confirm before marking the linked skill verified.
             </p>
           </div>
@@ -105,10 +107,10 @@ export function CertificationsTab({
                 key={tier}
                 type="button"
                 onClick={() => setCostFilter(tier)}
-                className={`rounded-full border px-3 py-1 text-xs font-semibold ${
+                className={`rounded-xl border px-3 py-1 text-xs font-semibold transition duration-200 ${FOCUS_RING} ${
                   costFilter === tier
-                    ? "border-slate-900 bg-slate-900 text-white"
-                    : "border-slate-200 bg-slate-50 text-slate-700"
+                    ? "border-white bg-white text-black"
+                    : "border-white/15 bg-black text-white/75 hover:border-white/35"
                 }`}
               >
                 {tier}
@@ -121,34 +123,34 @@ export function CertificationsTab({
           {filteredOptions.map((opt) => (
             <article
               key={opt.id}
-              className={`flex flex-col justify-between rounded-xl border p-4 ${
+              className={`flex flex-col justify-between rounded-xl border p-4 transition duration-200 ${
                 selectedOption.id === opt.id
-                  ? "border-teal-600 bg-teal-50/40"
-                  : "border-slate-200 bg-slate-50/50"
+                  ? "co-focal-panel border-white/50"
+                  : "border-white/12 bg-black/60"
               }`}
             >
               <div>
                 <div className="flex items-center justify-between gap-2 text-[11px]">
                   <span
-                    className={`rounded-full px-2 py-0.5 font-bold ${
+                    className={`rounded-xl px-2 py-0.5 font-bold ${
                       opt.costTier === "Free"
-                        ? "bg-emerald-100 text-emerald-900"
-                        : "bg-amber-100 text-amber-900"
+                        ? "border border-white bg-white text-black"
+                        : "border border-white/35 bg-[#071329] text-white"
                     }`}
                   >
                     {opt.costTier}
                   </span>
-                  <span className="font-medium text-slate-600">
+                  <span className="font-medium text-white/65">
                     Skill: {opt.linkedSkill}
                   </span>
                 </div>
-                <h4 className="mt-2 text-sm font-semibold text-slate-900">
+                <h4 className="mt-2 text-sm font-semibold text-white">
                   {opt.title}
                 </h4>
-                <p className="text-xs font-medium text-slate-500">
+                <p className="text-xs font-medium text-white/55">
                   {opt.provider} · {opt.costDetail}
                 </p>
-                <p className="mt-2 text-xs text-slate-600">{opt.note}</p>
+                <p className="mt-2 text-xs text-white/70">{opt.note}</p>
               </div>
 
               <div className="mt-3 flex items-center justify-between gap-2 pt-2">
@@ -156,7 +158,7 @@ export function CertificationsTab({
                   href={opt.officialUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 underline"
+                  className={`inline-flex items-center gap-1 text-xs font-semibold text-white/85 underline hover:text-white ${FOCUS_RING}`}
                 >
                   Official Site
                   <ExternalLink className="h-3 w-3" />
@@ -164,29 +166,31 @@ export function CertificationsTab({
                 <button
                   type="button"
                   onClick={() => setSelectedOptionId(opt.id)}
-                  className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-800 hover:bg-slate-50"
+                  className={`rounded-xl border border-white/25 bg-black/70 px-2.5 py-1 text-[11px] font-semibold text-white hover:border-white/55 ${FOCUS_RING}`}
                 >
-                  Select for Upload
+                  Select
                 </button>
               </div>
             </article>
           ))}
         </div>
 
-        {/* Local Certificate Attachment */}
-        <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4">
+        {/* Local Attachment Dropbar */}
+        <div className="mt-5 rounded-xl border border-white/15 bg-black/70 p-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <div className="text-xs font-semibold text-slate-900">
+              <div className="text-xs font-semibold text-white">
                 Attach Certificate Evidence (Local Prototype Storage Only)
               </div>
-              <div className="mt-0.5 text-xs text-slate-600">
+              <div className="mt-0.5 text-xs text-white/65">
                 Target: <strong>{selectedOption.title}</strong> → Linked skill:{" "}
                 <strong>{selectedOption.linkedSkill}</strong> (PDF/PNG/JPG/WEBP, max 1 MB)
               </div>
             </div>
 
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800">
+            <label
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/35 bg-[#0C2042] px-4 py-2 text-xs font-semibold text-white hover:border-white/70 ${FOCUS_RING}`}
+            >
               <Upload className="h-3.5 w-3.5" />
               Attach Certificate File
               <input
@@ -201,7 +205,7 @@ export function CertificationsTab({
           {errorMsg && (
             <div
               role="alert"
-              className="mt-3 flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800"
+              className="mt-3 flex items-start gap-2 rounded-xl border border-dashed border-white/45 bg-[#071329] px-3 py-2 text-xs text-white"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{errorMsg}</span>
@@ -212,54 +216,56 @@ export function CertificationsTab({
 
       {/* Review & Confirm Queue */}
       <div className="space-y-3">
-        <h4 className="text-sm font-semibold text-slate-900">
-          Attached Certificates & Review Status ({certificates.length})
+        <h4 className="text-sm font-semibold text-white">
+          Attached Certificates &amp; Review Status ({certificates.length})
         </h4>
         {certificates.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-slate-200 bg-white p-5 text-xs text-slate-500">
+          <p className="rounded-xl border border-dashed border-white/20 bg-[#050508] p-5 text-xs text-white/55">
             No certificate evidence attached yet. Attach a local PDF or image above to begin review.
           </p>
         ) : (
           certificates.map((cert) => (
             <article
               key={cert.id}
-              className={`rounded-2xl border p-4 shadow-sm ${
+              className={`rounded-xl border p-4 ${
                 cert.status === "confirmed"
-                  ? "border-emerald-200 bg-emerald-50/40"
+                  ? "co-focal-panel border-white/40"
                   : cert.status === "rejected"
-                    ? "border-rose-200 bg-rose-50/30"
-                    : "border-amber-300 bg-amber-50/50"
+                    ? "border-dashed border-white/25 bg-black/70"
+                    : "border-white/35 bg-[#071329]/80"
               }`}
             >
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <div className="flex flex-wrap items-center gap-2 text-[11px]">
                     <span
-                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-bold ${
+                      className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-0.5 font-bold ${
                         cert.status === "confirmed"
-                          ? "bg-emerald-100 text-emerald-900"
+                          ? "border border-white bg-white text-black"
                           : cert.status === "rejected"
-                            ? "bg-rose-100 text-rose-900"
-                            : "bg-amber-200 text-amber-950"
+                            ? "border border-dashed border-white/35 bg-black text-white/65"
+                            : "border border-white/45 bg-[#0C2042] text-white"
                       }`}
                     >
                       <Award className="h-3 w-3" />
                       {cert.status === "confirmed"
                         ? "Confirmed · Skill Verified"
                         : cert.status === "rejected"
-                          ? "Rejected · Skill Not Credited"
-                          : "Pending Review · Skill Not Yet Verified"}
+                          ? "Rejected · Not Credited"
+                          : "Pending Review · Not Yet Verified"}
                     </span>
-                    <span className="rounded bg-white px-2 py-0.5 font-medium text-slate-700">
+                    <span className="rounded-xl border border-white/15 bg-black/60 px-2 py-0.5 font-medium text-white/80">
                       Linked Skill: {cert.linkedSkill}
                     </span>
                   </div>
-                  <h5 className="mt-1.5 text-sm font-semibold text-slate-900">
+                  <h5 className="mt-1.5 text-sm font-semibold text-white">
                     {cert.title} ({cert.provider})
                   </h5>
-                  <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-600">
-                    <FileCheck2 className="h-3.5 w-3.5 text-slate-500" />
-                    {cert.fileName} · {Math.max(1, Math.round(cert.fileSizeBytes / 1024))} KB · stored locally
+                  <p className="mt-0.5 flex items-center gap-1.5 text-xs text-white/60">
+                    <FileCheck2 className="h-3.5 w-3.5" />
+                    {cert.fileName} ·{" "}
+                    {Math.max(1, Math.round(cert.fileSizeBytes / 1024))} KB ·
+                    stored locally
                   </p>
                 </div>
 
@@ -268,7 +274,7 @@ export function CertificationsTab({
                     <button
                       type="button"
                       onClick={() => onReviewCertificate(cert.id, "rejected")}
-                      className="inline-flex items-center gap-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                      className={`inline-flex items-center gap-1 rounded-xl border border-white/25 bg-black px-3 py-1.5 text-xs font-semibold text-white hover:border-white/55 ${FOCUS_RING}`}
                     >
                       <X className="h-3.5 w-3.5" />
                       Reject
@@ -276,10 +282,10 @@ export function CertificationsTab({
                     <button
                       type="button"
                       onClick={() => onReviewCertificate(cert.id, "confirmed")}
-                      className="inline-flex items-center gap-1 rounded-xl bg-teal-700 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-teal-800"
+                      className={`inline-flex items-center gap-1 rounded-xl border border-white bg-white px-3.5 py-1.5 text-xs font-semibold text-black hover:bg-white/90 ${FOCUS_RING}`}
                     >
                       <Check className="h-3.5 w-3.5" />
-                      Confirm Evidence & Verify Skill
+                      Confirm Evidence &amp; Verify Skill
                     </button>
                   </div>
                 )}

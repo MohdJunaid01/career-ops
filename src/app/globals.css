@@ -1,17 +1,45 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #f8fafc;
-  --surface: #ffffff;
-  --ink: #0f172a;
-  --muted: #475569;
-  --border: #e2e8f0;
-  --accent: #0f766e;
+  --co-bg: #000000;
+  --co-canvas: #050508;
+  --co-navy-deep: #071329;
+  --co-navy-mid: #0c2042;
+  --co-border: rgba(255, 255, 255, 0.12);
+  --co-border-strong: rgba(255, 255, 255, 0.28);
+  --co-ink: #ffffff;
+  --co-muted: rgba(255, 255, 255, 0.66);
+  --co-subtle: rgba(255, 255, 255, 0.44);
+  --font-sans: var(--font-instrument-sans), "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 body {
-  background-color: var(--bg);
-  color: var(--ink);
-  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background-color: var(--co-bg);
+  color: var(--co-ink);
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+}
+
+/* Off-axis navy gradient for focal panels */
+.co-focal-panel {
+  background: linear-gradient(135deg, #071329 0%, #0c2042 54%, #050508 100%);
+}
+
+.co-surface-panel {
+  background: linear-gradient(180deg, rgba(12, 32, 66, 0.24) 0%, #050508 100%);
+}
+
+.co-flat-card {
+  background-color: #050508;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
