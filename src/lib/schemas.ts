@@ -1,0 +1,173 @@
+import { z } from "zod";
+
+export const ACADEMIC_STAGES = [
+  "1st Year",
+  "2nd Year",
+  "3rd Year",
+  "Final Year",
+  "Recent Grad",
+] as const;
+
+export const BUDGET_TIERS = [
+  "$0 / Free only",
+  "Low (< $25/mo)",
+  "Flexible",
+] as const;
+
+export const MILESTONE_STATUSES = ["todo", "in_progress", "completed"] as const;
+
+export const AcademicStageSchema = z.enum(ACADEMIC_STAGES);
+export const BudgetTierSchema = z.enum(BUDGET_TIERS);
+export const MilestoneStatusSchema = z.enum(MILESTONE_STATUSES);
+
+export const StudentProfileSchema = z.object({
+  name: z.string().trim().max(60).optional().default(""),
+  stage: AcademicStageSchema,
+  targetGoal: z.string().trim().min(3).max(180),
+  interests: z.array(z.string().trim().min(1).max(60)).min(1).max(6),
+  skills: z.array(z.string().trim().min(1).max(60)).min(1).max(15),
+  weeklyHours: z.number().int().min(2).max(50),
+  horizonWeeks: z.number().int().min(4).max(24),
+  budget: BudgetTierSchema,
+});
+
+export type AcademicStage = z.infer<typeof AcademicStageSchema>;
+export type BudgetTier = z.infer<typeof BudgetTierSchema>;
+export type MilestoneStatus = z.infer<typeof MilestoneStatusSchema>;
+export type StudentProfile = z.infer<typeof StudentProfileSchema>;
+
+export const CareerRecommendationSchema = z.object({
+  id: z.string().trim().min(1).max(80),
+  title: z.string().trim().min(2).max(120),
+  tagline: z.string().trim().min(2).max(200),
+  fitScore: z.number().int().min(1).max(100),
+  reasons: z.array(z.string().trim().min(2).max(260)).min(2).max(5),
+  prerequisites: z.array(z.string().trim().min(2).max(200)).min(1).max(6),
+  gaps: z.array(z.string().trim().min(2).max(200)).min(1).max(6),
+  targetRoles: z.array(z.string().trim().min(2).max(100)).min(1).max(5),
+  estimatedWeeksToReady: z.number().int().min(2).max(52),
+});
+
+export type CareerRecommendation = z.infer<typeof CareerRecommendationSchema>;
+
+export const RecommendationsPayloadSchema = z.object({
+  studentSummary: z.string().trim().min(5).max(400),
+  recommendations: z.array(CareerRecommendationSchema).min(2).max(4),
+});
+
+export const RecommendationsResponseSchema = RecommendationsPayloadSchema.extend({
+  provider: z.literal("gemini"),
+  model: z.string().min(1),
+  generatedAt: z.string().min(1),
+});
+
+export type RecommendationsResponse = z.infer<typeof RecommendationsResponseSchema>;
+
+export const RoadmapMilestoneSchema = z.object({
+  id: z.string().trim().min(1).max(80),
+  phase: z.string().trim().min(2).max(100),
+  weekRange: z.string().trim().min(2).max(60),
+  title: z.string().trim().min(2).max(140),
+  description: z.string().trim().min(5).max(500),
+  estimatedHours: z.number().int().min(1).max(80),
+  deliverable: z.string().trim().min(3).max(240),
+  resourceTitle: z.string().trim().min(2).max(140),
+  resourceCost: z.string().trim().min(1).max(40),
+  skillsGained: z.array(z.string().trim().min(1).max(50)).min(1).max(6),
+  status: MilestoneStatusSchema.default("todo"),
+  completedAt: z.string().optional(),
+});
+
+export type RoadmapMilestone = z.infer<typeof RoadmapMilestoneSchema>;
+
+export const RoadmapGenerationPayloadSchema = z.object({
+  summary: z.string().trim().min(5).max(400),
+  milestones: z.array(RoadmapMilestoneSchema.omit({ status: true, completedAt: true })).min(4).max(12),
+});
+
+export const RoadmapPlanSchema = z.object({
+  id: z.string().trim().min(1).max(80),
+  pathId: z.string().trim().min(1).max(80),
+  pathTitle: z.string().trim().min(2).max(120),
+  weeklyHours: z.number().int().min(2).max(50),
+  horizonWeeks: z.number().int().min(4).max(24),
+  summary: z.string().trim().min(5).max(400),
+  generatedAt: z.string().min(1),
+  lastRevisedAt: z.string().optional(),
+  provider: z.literal("gemini"),
+  model: z.string().min(1),
+  milestones: z.array(RoadmapMilestoneSchema).min(1).max(20),
+});
+
+export type RoadmapPlan = z.infer<typeof RoadmapPlanSchema>;
+
+export const RevisionChangeSummarySchema = z.object({
+  milestoneId: z.string().trim().min(1).max(80),
+  title: z.string().trim().min(1).max(140),
+  changeType: z.enum(["rescoped", "re-paced", "added", "removed", "unchanged"]),
+  note: z.string().trim().min(2).max(240),
+});
+
+export const RevisionGenerationPayloadSchema = z.object({
+  newHorizonWeeks: z.number().int().min(4).max(36),
+  rationale: z.string().trim().min(5).max(400),
+  timelineImpact: z.string().trim().min(5).max(300),
+  updatedUpcomingMilestones: z
+    .array(RoadmapMilestoneSchema.omit({ completedAt: true }))
+    .min(1)
+    .max(15),
+  changesSummary: z.array(RevisionChangeSummarySchema).min(1).max(15),
+});
+
+export const ProposedRevisionSchema = z.object({
+  id: z.string().min(1),
+  previousWeeklyHours: z.number().int().min(2).max(50),
+  newWeeklyHours: z.number().int().min(2).max(50),
+  newHorizonWeeks: z.number().int().min(4).max(36),
+  rationale: z.string().min(1),
+  timelineImpact: z.string().min(1),
+  preservedCompletedIds: z.array(z.string()),
+  updatedUpcomingMilestones: z.array(RoadmapMilestoneSchema),
+  changesSummary: z.array(RevisionChangeSummarySchema),
+  createdAt: z.string().min(1),
+  provider: z.literal("gemini"),
+  model: z.string().min(1),
+});
+
+export type ProposedRevision = z.infer<typeof ProposedRevisionSchema>;
+
+export const RoadmapRequestSchema = z.object({
+  profile: StudentProfileSchema,
+  selectedPath: CareerRecommendationSchema,
+});
+
+export const RevisionRequestSchema = z.object({
+  profile: StudentProfileSchema,
+  currentRoadmap: RoadmapPlanSchema,
+  newWeeklyHours: z.number().int().min(2).max(50),
+  reason: z.string().trim().max(240).optional().default(""),
+});
+
+export const OpportunityGroundingRequestSchema = z.object({
+  profile: StudentProfileSchema,
+  opportunityIds: z.array(z.string().trim().min(1).max(60)).min(1).max(8),
+});
+
+export interface GroundedOpportunityUpdate {
+  opportunityId: string;
+  verifiedDeadlineText: string;
+  sourceNote: string;
+  citations: Array<{ title: string; url: string }>;
+  checkedAt: string;
+}
+
+export const DEMO_SECOND_YEAR_PROFILE: StudentProfile = {
+  name: "Aarav (Demo)",
+  stage: "2nd Year",
+  targetGoal: "Land a 2027 open-source fellowship or software engineering internship",
+  interests: ["Full-Stack Engineering", "AI/ML Systems", "Developer Tools"],
+  skills: ["Python", "TypeScript", "React", "Git", "SQL", "HTML/CSS"],
+  weeklyHours: 10,
+  horizonWeeks: 12,
+  budget: "$0 / Free only",
+};
