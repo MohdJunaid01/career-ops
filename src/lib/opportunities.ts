@@ -460,3 +460,105 @@ export function evaluateOpportunities(
     return b.readinessScore - a.readinessScore;
   });
 }
+
+export interface SampleEventItem {
+  id: string;
+  title: string;
+  eventType: "Hackathon" | "Ideathon" | "Case Challenge";
+  domain: Exclude<CareerDomain, "Exploring">;
+  eligibleStages: AcademicStage[];
+  format: string;
+  sourceLabel: "Sample Event (Illustrative — No Invented Live Deadline)";
+  officialPortalUrl?: string;
+  officialPortalName?: string;
+  description: string;
+  deliverableExample: string;
+}
+
+export const SAMPLE_EVENTS: SampleEventItem[] = [
+  {
+    id: "evt-teen-web-jam",
+    title: "High School Maker Jam & Static Web Sprint",
+    eventType: "Hackathon",
+    domain: "Engineering",
+    eligibleStages: ["Class 10"],
+    format: "48-Hour Weekend Build · Beginner Friendly",
+    sourceLabel: "Sample Event (Illustrative — No Invented Live Deadline)",
+    officialPortalUrl: "https://hackclub.com/",
+    officialPortalName: "Hack Club Community",
+    description:
+      "Design and deploy a helpful study timer, flashcard app, or school utility using HTML/CSS/Python.",
+    deliverableExample: "Public GitHub repo + 2-minute demo walkthrough",
+  },
+  {
+    id: "evt-firstyear-oss-sprint",
+    title: "Campus Open-Source & Developer Tools Hackathon",
+    eventType: "Hackathon",
+    domain: "Engineering",
+    eligibleStages: ["1st Year", "2nd Year", "3rd Year"],
+    format: "36-Hour Team Build · Free Entry",
+    sourceLabel: "Sample Event (Illustrative — No Invented Live Deadline)",
+    officialPortalUrl: "https://mlh.io/",
+    officialPortalName: "Major League Hacking (Official Seasons)",
+    description:
+      "Ship a working TypeScript/Python developer tool or web prototype with automated tests and clean README.",
+    deliverableExample: "Live URL + passing test run + architecture notes",
+  },
+  {
+    id: "evt-health-ed-ideathon",
+    title: "Pre-Clinical Study Tools & Public Health Literacy Ideathon",
+    eventType: "Ideathon",
+    domain: "Medicine",
+    eligibleStages: ["Class 10", "1st Year", "2nd Year"],
+    format: "Concept Pitch & Literature Synthesis · Non-Clinical",
+    sourceLabel: "Sample Event (Illustrative — No Invented Live Deadline)",
+    officialPortalUrl: "https://openwho.org/",
+    officialPortalName: "OpenWHO Learning Portal",
+    description:
+      "Propose educational aids, public-health awareness campaigns, or study-workflow tools (strictly non-clinical, zero medical advice).",
+    deliverableExample: "5-slide pitch deck citing WHO/NCBI open educational sources",
+  },
+  {
+    id: "evt-biomed-journal-challenge",
+    title: "Undergraduate Biomedical Research & Ethics Ideathon",
+    eventType: "Ideathon",
+    domain: "Medicine",
+    eligibleStages: ["1st Year", "2nd Year", "3rd Year"],
+    format: "2-Week Literature Proposal Challenge · Non-Clinical",
+    sourceLabel: "Sample Event (Illustrative — No Invented Live Deadline)",
+    officialPortalUrl: "https://www.icmr.gov.in/",
+    officialPortalName: "ICMR Official Portal",
+    description:
+      "Draft an ethics-compliant undergraduate study proposal with biostatistics justification and PubMed citations.",
+    deliverableExample: "2-page structured proposal + sample size rationale",
+  },
+  {
+    id: "evt-fintech-case-ideathon",
+    title: "Financial Literacy & Campus FinTech Ideathon",
+    eventType: "Ideathon",
+    domain: "Commerce",
+    eligibleStages: ["Class 10", "1st Year", "2nd Year"],
+    format: "1-Week Team Ideathon · Free Entry",
+    sourceLabel: "Sample Event (Illustrative — No Invented Live Deadline)",
+    officialPortalUrl: "https://www.ncfe.org.in/",
+    officialPortalName: "NCFE Financial Education",
+    description:
+      "Design a student budgeting model or micro-savings literacy campaign backed by spreadsheet projections.",
+    deliverableExample: "Budgeting spreadsheet + 4-slide policy/product summary",
+  },
+  {
+    id: "evt-equity-valuation-case",
+    title: "Undergraduate Corporate Valuation & Audit Case Challenge",
+    eventType: "Case Challenge",
+    domain: "Commerce",
+    eligibleStages: ["1st Year", "2nd Year", "3rd Year", "Final Year"],
+    format: "7-Day Financial Modeling Case · Free Entry",
+    sourceLabel: "Sample Event (Illustrative — No Invented Live Deadline)",
+    officialPortalUrl: "https://www.nism.ac.in/",
+    officialPortalName: "NISM Official Portal",
+    description:
+      "Analyze a public company's 3-statement filings, compute key ratios, and present a balanced risk memo.",
+    deliverableExample: "Excel 3-statement workbook + 1-page executive memo",
+  },
+];
+

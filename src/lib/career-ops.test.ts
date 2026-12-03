@@ -6,19 +6,30 @@ import {
   createEmptyWorkspaceState,
   updateMilestoneStatus,
 } from "./career-ops";
-import { evaluateOpportunities } from "./opportunities";
+import { evaluateOpportunities, SAMPLE_EVENTS } from "./opportunities";
 import {
   ACADEMIC_STAGES,
   DEMO_FIRST_YEAR_PRESETS,
   DEMO_FIRST_YEAR_PROFILE,
+  ProjectEvaluationRequestSchema,
   RecommendationsResponseSchema,
   RoadmapPlanSchema,
   ProposedRevisionSchema,
   StudentProfileSchema,
+  type CertificateEvidence,
+  type CourseEntry,
   type ProposedRevision,
   type RoadmapPlan,
   type StudentProfile,
 } from "./schemas";
+import { evaluateProjectSimulated } from "./server/project-evaluator";
+import {
+  buildActivitySeries,
+  computeCourseworkSummary,
+  computeSkillsMatrix,
+  createStarterDemoActivity,
+  validateCertificateAttachment,
+} from "./workspace-extras";
 import {
   AGY_SANDBOX_SETTINGS,
   assertLocalAgyReady,
@@ -531,5 +542,147 @@ describe("Class 10 multi-stream guidance & Engineering/Medicine/Commerce presets
 
     const radar = evaluateOpportunities(parsedProfile, legacyRoadmap);
     expect(radar.find((o) => o.id === "google-step")?.isStageEligible).toBe(true);
+  });
+});
+
+describe("Dashboard activity, skills matrix, project rubric, certificates, coursework GPA & events", () => {
+  it("builds 7-day activity series from stored events and distinguishes empty vs starter demo", () => {
+    const emptySeries = buildActivitySeries([], 7, "2026-12-03");
+    expect(emptySeries).toHaveLength(7);
+    expect(emptySeries.every((b) => b.events === 0)).toBe(true);
+
+    const starter = createStarterDemoActivity("Medicine", "2026-12-03");
+    expect(starter.every((e) => e.isStarterDemo)).toBe(true);
+    const starterSeries = buildActivitySeries(starter, 7, "2026-12-03");
+    const totalEvents = starterSeries.reduce((sum, b) => sum + b.events, 0);
+    expect(totalEvents).toBe(3);
+    expect(starterSeries.some((b) => b.hasStarterDemo)).toBe(true);
+  });
+
+  it("requires explicit rubric pass for projects and explicit confirmation for certificates before verifying skills", () => {
+    const badUrl = ProjectEvaluationRequestSchema.safeParse({
+      milestoneId: "ms-2",
+      milestoneTitle: "Ship App",
+      milestoneDeliverable: "Live URL",
+      domain: "Engineering",
+      repoUrl: "https://example.com/not-github",
+      summary: "Built a full-stack app with tests",
+    });
+    expect(badUrl.success).toBe(false);
+
+    // Weak summary without alignment fails rubric (< 70) even with a valid GitHub URL
+    const linkOnlyFail = evaluateProjectSimulated({
+      milestoneId: "ms-2",
+      milestoneTitle: "Ship Dockerized Full-Stack App",
+      milestoneDeliverable: "Live URL + Dockerfile",
+      domain: "Engineering",
+      repoUrl: "https://github.com/octocat/hello-world",
+      summary: "short note",
+    });
+    expect(linkOnlyFail.passed).toBe(false);
+    expect(linkOnlyFail.totalScore).toBeLessThan(70);
+
+    const passingProject = evaluateProjectSimulated({
+      milestoneId: "ms-2",
+      milestoneTitle: "Ship Dockerized Full-Stack App",
+      milestoneDeliverable: "Live URL + Dockerfile",
+      domain: "Engineering",
+      repoUrl: "https://github.com/octocat/dockerized-fullstack-app",
+      summary:
+        "Built and deployed the Dockerized Full-Stack App with Postgres, Dockerfile, automated Vitest suite, and Live URL documentation.",
+    });
+    expect(passingProject.passed).toBe(true);
+    expect(passingProject.evaluationMode).toBe("demo-simulated");
+
+    // Certificate attachment validation & confirmation gate
+    expect(
+      validateCertificateAttachment({
+        name: "cert.exe",
+        type: "application/x-msdownload",
+        size: 1024,
+      }).ok
+    ).toBe(false);
+    expect(
+      validateCertificateAttachment({
+        name: "huge.pdf",
+        type: "application/pdf",
+        size: 2 * 1024 * 1024,
+      }).ok
+    ).toBe(false);
+    expect(
+      validateCertificateAttachment({
+        name: "cs50x.pdf",
+        type: "application/pdf",
+        size: 120_000,
+      }).ok
+    ).toBe(true);
+
+    const pendingCert: CertificateEvidence = {
+      id: "c1",
+      optionId: "cert-aws",
+      title: "Cloud Practitioner",
+      provider: "AWS",
+      costTier: "Paid",
+      linkedSkill: "Cloud",
+      fileName: "aws.pdf",
+      fileType: "application/pdf",
+      fileSizeBytes: 50_000,
+      status: "pending_review",
+      attachedAt: "2026-12-03T12:00:00Z",
+    };
+
+    const roadmap = makeSampleRoadmap();
+    const beforeConfirm = computeSkillsMatrix(
+      DEMO_FIRST_YEAR_PROFILE,
+      roadmap,
+      [],
+      [pendingCert]
+    );
+    expect(
+      beforeConfirm.find((s) => s.skill.toLowerCase() === "cloud")?.status
+    ).toBe("in_progress");
+
+    const confirmedCert: CertificateEvidence = {
+      ...pendingCert,
+      status: "confirmed",
+      reviewedAt: "2026-12-03T12:05:00Z",
+    };
+    const afterConfirm = computeSkillsMatrix(
+      DEMO_FIRST_YEAR_PROFILE,
+      roadmap,
+      [passingProject],
+      [confirmedCert]
+    );
+    expect(
+      afterConfirm.find((s) => s.skill.toLowerCase() === "cloud")?.status
+    ).toBe("verified");
+    expect(
+      afterConfirm.find((s) => s.skill.toLowerCase() === "docker")?.status
+    ).toBe("verified");
+  });
+
+  it("computes GPA on named 4.0 GPA Scale and derives suggested Career Ops weekly hours", () => {
+    const courses: CourseEntry[] = [
+      { id: "1", code: "ACCT-101", title: "Accounting", credits: 4, grade: "A", weeklyHours: 6 },
+      { id: "2", code: "ECON-102", title: "Economics", credits: 4, grade: "B", weeklyHours: 6 },
+    ];
+    const summary = computeCourseworkSummary(courses, 24);
+    expect(summary.scaleName).toBe("4.0 GPA Scale");
+    expect(summary.totalCredits).toBe(8);
+    expect(summary.gpa).toBe(3.5);
+    expect(summary.totalCourseworkHours).toBe(12);
+    expect(summary.suggestedCareerOpsHours).toBe(12);
+  });
+
+  it("provides clearly labeled sample events across Engineering, Medicine, Commerce, and Class 10", () => {
+    expect(SAMPLE_EVENTS.some((e) => e.domain === "Engineering")).toBe(true);
+    expect(SAMPLE_EVENTS.some((e) => e.domain === "Medicine")).toBe(true);
+    expect(SAMPLE_EVENTS.some((e) => e.domain === "Commerce")).toBe(true);
+    expect(SAMPLE_EVENTS.some((e) => e.eligibleStages.includes("Class 10"))).toBe(true);
+    expect(
+      SAMPLE_EVENTS.every((e) =>
+        e.sourceLabel.includes("No Invented Live Deadline")
+      )
+    ).toBe(true);
   });
 });

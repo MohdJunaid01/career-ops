@@ -257,3 +257,117 @@ export const DEMO_FIRST_YEAR_PRESETS: Record<
 
 export const DEMO_FIRST_YEAR_PROFILE: StudentProfile =
   DEMO_FIRST_YEAR_PRESETS.engineering;
+
+export const GITHUB_REPO_URL_REGEX =
+  /^https:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)\/?$/;
+
+export const ProjectEvaluationRequestSchema = z.object({
+  milestoneId: z.string().trim().min(1).max(80),
+  milestoneTitle: z.string().trim().min(2).max(160),
+  milestoneDeliverable: z.string().trim().min(2).max(260),
+  domain: CareerDomainSchema.default("Engineering"),
+  repoUrl: z
+    .string()
+    .trim()
+    .regex(
+      GITHUB_REPO_URL_REGEX,
+      "Enter a valid public GitHub repository URL (https://github.com/owner/repo)"
+    ),
+  summary: z.string().trim().min(10).max(500),
+});
+
+export interface ProjectRubricCriterion {
+  name: string;
+  score: number;
+  maxScore: number;
+  feedback: string;
+}
+
+export interface ProjectSubmission {
+  id: string;
+  milestoneId: string;
+  milestoneTitle: string;
+  repoUrl: string;
+  summary: string;
+  evaluatedAt: string;
+  evaluationMode: "live-github" | "demo-simulated";
+  totalScore: number;
+  passed: boolean;
+  repoMetadata?: {
+    fullName: string;
+    description: string;
+    stars: number;
+    defaultBranch: string;
+    language: string | null;
+    hasReadme: boolean;
+  };
+  criteria: ProjectRubricCriterion[];
+  verdictNote: string;
+}
+
+export const ALLOWED_CERT_MIME_TYPES = [
+  "application/pdf",
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+] as const;
+
+export const MAX_CERT_FILE_BYTES = 1024 * 1024; // 1 MB local prototype cap
+
+export interface CertificateEvidence {
+  id: string;
+  optionId: string;
+  title: string;
+  provider: string;
+  costTier: "Free" | "Paid";
+  linkedSkill: string;
+  fileName: string;
+  fileType: string;
+  fileSizeBytes: number;
+  status: "pending_review" | "confirmed" | "rejected";
+  attachedAt: string;
+  reviewedAt?: string;
+  reviewerNote?: string;
+}
+
+export const COURSEWORK_SCALE_NAME = "4.0 GPA Scale" as const;
+
+export const GRADE_POINTS = {
+  A: 4.0,
+  "A-": 3.7,
+  "B+": 3.3,
+  B: 3.0,
+  "B-": 2.7,
+  "C+": 2.3,
+  C: 2.0,
+  D: 1.0,
+  F: 0.0,
+} as const;
+
+export type CourseLetterGrade = keyof typeof GRADE_POINTS;
+
+export interface CourseEntry {
+  id: string;
+  code: string;
+  title: string;
+  credits: number;
+  grade: CourseLetterGrade;
+  weeklyHours: number;
+  isStarterSample?: boolean;
+}
+
+export interface ActivityEvent {
+  id: string;
+  date: string; // YYYY-MM-DD
+  type:
+    | "onboarding"
+    | "milestone"
+    | "project"
+    | "certificate"
+    | "coursework"
+    | "revision";
+  label: string;
+  hoursDelta: number;
+  isStarterDemo?: boolean;
+}
+

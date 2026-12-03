@@ -1,7 +1,11 @@
 import { evaluateOpportunities } from "./opportunities";
 import type {
+  ActivityEvent,
   CareerRecommendation,
+  CertificateEvidence,
+  CourseEntry,
   MilestoneStatus,
+  ProjectSubmission,
   ProposedRevision,
   RecommendationsResponse,
   RoadmapMilestone,
@@ -26,6 +30,10 @@ export interface PersistedWorkspaceState {
     preservedCompletedCount: number;
     timelineImpact: string;
   }>;
+  projects: ProjectSubmission[];
+  certificates: CertificateEvidence[];
+  courses: CourseEntry[];
+  activityLog: ActivityEvent[];
   updatedAt: string;
 }
 
@@ -38,6 +46,10 @@ export function createEmptyWorkspaceState(): PersistedWorkspaceState {
     roadmap: null,
     pendingRevision: null,
     revisionHistory: [],
+    projects: [],
+    certificates: [],
+    courses: [],
+    activityLog: [],
     updatedAt: new Date().toISOString(),
   };
 }
@@ -191,7 +203,13 @@ export function applyApprovedRevision(
   };
 }
 
-export type WorkspaceTab = "onboarding" | "recommendations" | "roadmap" | "radar";
+export type WorkspaceTab =
+  | "onboarding"
+  | "dashboard"
+  | "recommendations"
+  | "roadmap"
+  | "events"
+  | "radar";
 
 export interface ContextualNextAction {
   badge: string;
@@ -322,6 +340,10 @@ export function loadWorkspaceState(): PersistedWorkspaceState {
       roadmap: parsed.roadmap ?? null,
       pendingRevision: parsed.pendingRevision ?? null,
       revisionHistory: Array.isArray(parsed.revisionHistory) ? parsed.revisionHistory : [],
+      projects: Array.isArray(parsed.projects) ? parsed.projects : [],
+      certificates: Array.isArray(parsed.certificates) ? parsed.certificates : [],
+      courses: Array.isArray(parsed.courses) ? parsed.courses : [],
+      activityLog: Array.isArray(parsed.activityLog) ? parsed.activityLog : [],
       updatedAt: parsed.updatedAt ?? new Date().toISOString(),
     };
   } catch {
