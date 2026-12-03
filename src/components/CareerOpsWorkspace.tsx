@@ -689,10 +689,7 @@ export function CareerOpsWorkspace() {
               profile={state.profile}
               roadmap={state.roadmap}
               activeView={opportunitiesView}
-              onViewChange={(view) => {
-                setOpportunitiesView(view);
-                setActiveTab(view === "events" ? "events" : "radar");
-              }}
+              onViewChange={setOpportunitiesView}
               geminiConfigured={Boolean(health?.geminiConfigured)}
               isCheckingLive={isCheckingLive}
               liveStatusNote={liveStatusNote}
