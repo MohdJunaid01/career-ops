@@ -218,9 +218,9 @@ export function computeNextAction(state: PersistedWorkspaceState): ContextualNex
   if (!state.recommendations) {
     return {
       badge: "Step 2 · AI Path Discovery",
-      title: `Generate Gemini career matches for ${state.profile.stage} (${state.profile.weeklyHours} hrs/wk)`,
+      title: `Generate career matches for ${state.profile.stage} (${state.profile.weeklyHours} hrs/wk)`,
       detail: `Analyze your ${state.profile.skills.length} skills and ${state.profile.budget} constraint to uncover high-fit paths, prerequisites, and exact skill gaps.`,
-      ctaLabel: "Get Gemini Recommendations",
+      ctaLabel: "Get Career Recommendations",
       targetTab: "recommendations",
       urgency: "action",
     };

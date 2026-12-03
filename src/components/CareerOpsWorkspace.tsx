@@ -29,6 +29,7 @@ import type {
   ProposedRevision,
   RecommendationsResponse,
   RoadmapPlan,
+  RuntimeMode,
   StudentProfile,
 } from "@/lib/schemas";
 import { OnboardingPanel } from "./OnboardingPanel";
@@ -37,6 +38,9 @@ import { RecommendationsPanel } from "./RecommendationsPanel";
 import { RoadmapPanel } from "./RoadmapPanel";
 
 interface HealthStatus {
+  mode: RuntimeMode;
+  aiAvailable: boolean;
+  demoMode: boolean;
   geminiConfigured: boolean;
   model: string;
 }
@@ -69,15 +73,24 @@ export function CareerOpsWorkspace() {
     fetch("/api/health")
       .then((res) => res.json())
       .then((data) => {
-        if (typeof data?.geminiConfigured === "boolean") {
+        if (typeof data?.mode === "string") {
           setHealth({
-            geminiConfigured: data.geminiConfigured,
-            model: data.model || "gemini-2.5-flash",
+            mode: data.mode as RuntimeMode,
+            aiAvailable: Boolean(data.aiAvailable),
+            demoMode: Boolean(data.demoMode),
+            geminiConfigured: Boolean(data.geminiConfigured),
+            model: data.model || "unknown",
           });
         }
       })
       .catch(() => {
-        setHealth({ geminiConfigured: false, model: "unavailable" });
+        setHealth({
+          mode: "demo",
+          aiAvailable: false,
+          demoMode: true,
+          geminiConfigured: false,
+          model: "unavailable",
+        });
       });
   }, []);
 
@@ -322,17 +335,25 @@ export function CareerOpsWorkspace() {
               className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-medium ${
                 health === null
                   ? "border-slate-200 bg-slate-50 text-slate-600"
-                  : health.geminiConfigured
+                  : health.mode === "local-agy" && health.aiAvailable
                     ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                    : "border-rose-200 bg-rose-50 text-rose-800"
+                    : health.mode === "gemini-api" && health.aiAvailable
+                      ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                      : health.mode === "demo"
+                        ? "border-amber-200 bg-amber-50 text-amber-800"
+                        : "border-rose-200 bg-rose-50 text-rose-800"
               }`}
             >
               <Sparkles className="h-3.5 w-3.5" />
               {health === null
-                ? "Checking Gemini..."
-                : health.geminiConfigured
-                  ? `Gemini Live (${health.model})`
-                  : "Gemini Key Missing on Server"}
+                ? "Checking Runtime..."
+                : health.mode === "local-agy"
+                  ? health.aiAvailable
+                    ? `Antigravity CLI (Local · ${health.model})`
+                    : "Local Antigravity CLI Unavailable"
+                  : health.mode === "gemini-api"
+                    ? `Gemini API Live (${health.model})`
+                    : "Public Demo Mode (Curated Sample)"}
             </span>
 
             <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 font-medium text-slate-700">
@@ -357,6 +378,15 @@ export function CareerOpsWorkspace() {
       </header>
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6">
+        {health?.mode === "demo" && (
+          <div
+            role="status"
+            className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-950"
+          >
+            <strong>Public Demo Mode:</strong> Hosted deployments do not use personal Antigravity CLI credentials. Recommendations, roadmaps, and revisions below use deterministic sample plans clearly labeled as Demo Mode.
+          </div>
+        )}
+
         {/* Contextual Next Action Banner */}
         <section
           aria-label="Recommended Next Action"

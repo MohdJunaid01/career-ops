@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { StudentProfileSchema } from "@/lib/schemas";
+import { routeRecommendations } from "@/lib/server/ai-service";
 import { toSafeErrorResponse } from "@/lib/server/error-response";
-import { generateCareerRecommendations } from "@/lib/server/gemini";
 import { parseAndGuardAiRequest } from "@/lib/server/rate-limit";
 
 export async function POST(request: Request) {
@@ -9,7 +9,7 @@ export async function POST(request: Request) {
   if (!guarded.ok) return guarded.response;
 
   try {
-    const result = await generateCareerRecommendations(guarded.data);
+    const result = await routeRecommendations(guarded.data);
     return NextResponse.json(result, {
       headers: { "X-RateLimit-Remaining": String(guarded.remaining) },
     });

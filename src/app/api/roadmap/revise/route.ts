@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { RevisionRequestSchema } from "@/lib/schemas";
+import { routeRoadmapRevision } from "@/lib/server/ai-service";
 import { toSafeErrorResponse } from "@/lib/server/error-response";
-import { proposeRoadmapRevision } from "@/lib/server/gemini";
 import { parseAndGuardAiRequest } from "@/lib/server/rate-limit";
 
 export async function POST(request: Request) {
@@ -9,7 +9,7 @@ export async function POST(request: Request) {
   if (!guarded.ok) return guarded.response;
 
   try {
-    const proposal = await proposeRoadmapRevision(
+    const proposal = await routeRoadmapRevision(
       guarded.data.profile,
       guarded.data.currentRoadmap,
       guarded.data.newWeeklyHours,

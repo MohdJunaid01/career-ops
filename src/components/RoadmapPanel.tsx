@@ -99,6 +99,19 @@ export function RoadmapPanel({
               <span className="rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-semibold text-teal-800">
                 Active Path
               </span>
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                  roadmap.provider === "demo"
+                    ? "bg-amber-100 text-amber-900"
+                    : "bg-emerald-50 text-emerald-800"
+                }`}
+              >
+                {roadmap.provider === "agy-cli"
+                  ? "Antigravity CLI (Local)"
+                  : roadmap.provider === "demo"
+                    ? "Demo Sample"
+                    : "Gemini API"}
+              </span>
               <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
                 {roadmap.weeklyHours} hrs/wk · {roadmap.horizonWeeks}-wk plan
               </span>

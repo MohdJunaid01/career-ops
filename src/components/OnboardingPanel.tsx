@@ -147,7 +147,7 @@ export function OnboardingPanel({
             Student Onboarding & Constraints
           </h2>
           <p className="mt-1 text-sm text-slate-600">
-            Tell Career Ops your current stage, skills, weekly availability, and budget so Gemini can recommend realistic paths.
+            Tell Career Ops your current stage, skills, weekly availability, and budget to generate realistic career paths.
           </p>
         </div>
         <button
@@ -442,7 +442,7 @@ export function OnboardingPanel({
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <p className="text-xs text-slate-500">
-            Saved locally in your browser. Recommendations are generated live by Gemini on the server.
+            Saved locally in your browser. Paths are generated on the server using the active runtime mode.
           </p>
           <button
             type="submit"
@@ -452,12 +452,12 @@ export function OnboardingPanel({
             {isGenerating ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                Analyzing with Gemini...
+                Analyzing Paths...
               </>
             ) : (
               <>
                 <Sparkles className="h-4 w-4" />
-                Save Profile & Get Gemini Recommendations
+                Save Profile & Get Career Recommendations
               </>
             )}
           </button>

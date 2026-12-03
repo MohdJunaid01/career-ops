@@ -15,10 +15,15 @@ export const BUDGET_TIERS = [
 ] as const;
 
 export const MILESTONE_STATUSES = ["todo", "in_progress", "completed"] as const;
+export const AI_PROVIDERS = ["agy-cli", "gemini", "demo"] as const;
+export const RUNTIME_MODES = ["local-agy", "gemini-api", "demo"] as const;
 
 export const AcademicStageSchema = z.enum(ACADEMIC_STAGES);
 export const BudgetTierSchema = z.enum(BUDGET_TIERS);
 export const MilestoneStatusSchema = z.enum(MILESTONE_STATUSES);
+export const AiProviderSchema = z.enum(AI_PROVIDERS);
+export type RuntimeMode = (typeof RUNTIME_MODES)[number];
+export type AiProvider = z.infer<typeof AiProviderSchema>;
 
 export const StudentProfileSchema = z.object({
   name: z.string().trim().max(60).optional().default(""),
@@ -56,7 +61,7 @@ export const RecommendationsPayloadSchema = z.object({
 });
 
 export const RecommendationsResponseSchema = RecommendationsPayloadSchema.extend({
-  provider: z.literal("gemini"),
+  provider: AiProviderSchema,
   model: z.string().min(1),
   generatedAt: z.string().min(1),
 });
@@ -94,7 +99,7 @@ export const RoadmapPlanSchema = z.object({
   summary: z.string().trim().min(5).max(400),
   generatedAt: z.string().min(1),
   lastRevisedAt: z.string().optional(),
-  provider: z.literal("gemini"),
+  provider: AiProviderSchema,
   model: z.string().min(1),
   milestones: z.array(RoadmapMilestoneSchema).min(1).max(20),
 });
@@ -130,7 +135,7 @@ export const ProposedRevisionSchema = z.object({
   updatedUpcomingMilestones: z.array(RoadmapMilestoneSchema),
   changesSummary: z.array(RevisionChangeSummarySchema),
   createdAt: z.string().min(1),
-  provider: z.literal("gemini"),
+  provider: AiProviderSchema,
   model: z.string().min(1),
 });
 

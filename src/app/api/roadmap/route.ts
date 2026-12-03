@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { RoadmapRequestSchema } from "@/lib/schemas";
+import { routeRoadmap } from "@/lib/server/ai-service";
 import { toSafeErrorResponse } from "@/lib/server/error-response";
-import { generateCareerRoadmap } from "@/lib/server/gemini";
 import { parseAndGuardAiRequest } from "@/lib/server/rate-limit";
 
 export async function POST(request: Request) {
@@ -9,7 +9,7 @@ export async function POST(request: Request) {
   if (!guarded.ok) return guarded.response;
 
   try {
-    const roadmap = await generateCareerRoadmap(
+    const roadmap = await routeRoadmap(
       guarded.data.profile,
       guarded.data.selectedPath
     );

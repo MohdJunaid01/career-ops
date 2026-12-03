@@ -65,11 +65,21 @@ export function RecommendationsPanel({
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-lg font-semibold text-slate-900">
-              Gemini Career Recommendations
+              Career Path Recommendations
             </h2>
             {recommendations && (
-              <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
-                Live Gemini · {recommendations.model}
+              <span
+                className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                  recommendations.provider === "demo"
+                    ? "border-amber-200 bg-amber-50 text-amber-800"
+                    : "border-emerald-200 bg-emerald-50 text-emerald-800"
+                }`}
+              >
+                {recommendations.provider === "agy-cli"
+                  ? `Antigravity CLI (Local) · ${recommendations.model}`
+                  : recommendations.provider === "demo"
+                    ? "Demo Mode Sample (Not Live AI)"
+                    : `Live Gemini · ${recommendations.model}`}
               </span>
             )}
           </div>
@@ -91,7 +101,7 @@ export function RecommendationsPanel({
           ) : (
             <RefreshCw className="h-3.5 w-3.5" />
           )}
-          {recommendations ? "Regenerate with Gemini" : "Generate with Gemini"}
+          {recommendations ? "Regenerate Paths" : "Generate Recommendations"}
         </button>
       </div>
 
@@ -104,7 +114,7 @@ export function RecommendationsPanel({
             <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-rose-700" />
             <div className="flex-1">
               <h3 className="text-sm font-semibold">
-                Live Gemini Request Failed (No Fallback Disguised as AI)
+                AI Request Failed (No Fallback Disguised as Live Output)
               </h3>
               <p className="mt-1 text-sm text-rose-800">{errorMessage}</p>
               <button
@@ -114,7 +124,7 @@ export function RecommendationsPanel({
                 className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-rose-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-800"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
-                Retry Gemini Analysis
+                Retry Analysis
               </button>
             </div>
           </div>
