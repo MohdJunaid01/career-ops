@@ -30,7 +30,9 @@ import {
   type WorkspaceTab,
 } from "@/lib/workspace-state";
 import { getWeeklyTasks, proposeWeeklyRevision, studyWeek } from "@/lib/weekly-plan";
-const WeeklyPanel = dynamic(() => import("./WeeklyPanel").then((m) => m.WeeklyPanel));
+import { RecommendationsPanel } from "./RecommendationsPanel";
+import { WeeklyPanel } from "./WeeklyPanel";
+import { DashboardPanel } from "./DashboardPanel";
 import { OnboardingPanel } from "./OnboardingPanel";
 import type { OpportunitiesView } from "./OpportunityRadarPanel";
 import type { RoadmapSubtab } from "./RoadmapPanel";
@@ -39,15 +41,6 @@ const PanelLoadingFallback = () => (
   <div className="rounded-xl border border-white/12 bg-[#050508] p-8 text-center text-sm text-white/60">
     Loading workspace panel...
   </div>
-);
-
-const DashboardPanel = dynamic(
-  () => import("./DashboardPanel").then((m) => m.DashboardPanel),
-  { loading: PanelLoadingFallback }
-);
-const RecommendationsPanel = dynamic(
-  () => import("./RecommendationsPanel").then((m) => m.RecommendationsPanel),
-  { loading: PanelLoadingFallback }
 );
 const RoadmapPanel = dynamic(
   () => import("./RoadmapPanel").then((m) => m.RoadmapPanel),

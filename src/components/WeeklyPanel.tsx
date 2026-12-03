@@ -5,6 +5,12 @@ import { ArrowUpRight, Check } from "lucide-react";
 import type { PersistedWorkspaceState } from "@/lib/workspace-state";
 import { getWeeklyTasks, studyWeek } from "@/lib/weekly-plan";
 
+const weekDateFormatter = new Intl.DateTimeFormat(undefined, {
+  month: "short",
+  day: "numeric",
+  timeZone: "UTC",
+});
+
 export function WeeklyPanel({ state, onComplete, onReview, onApprove, onDecline, onRoadmap }: {
   state: PersistedWorkspaceState;
   onComplete: (id: string, week: string) => void;
@@ -46,7 +52,7 @@ export function WeeklyPanel({ state, onComplete, onReview, onApprove, onDecline,
     <section aria-labelledby="this-week" className="co-enter">
       <header className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div>
-          <p className="mb-2 text-xs text-white/65">Week of <time dateTime={week}>{new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(week))}</time></p>
+          <p className="mb-2 text-xs text-white/65">Week of <time dateTime={week}>{weekDateFormatter.format(new Date(week))}</time></p>
           <h1 id="this-week" className="co-heading">This Week</h1>
         </div>
         <button aria-expanded={showCheckIn} aria-controls="weekly-check-in" type="button"
