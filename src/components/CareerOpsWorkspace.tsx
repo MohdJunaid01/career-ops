@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import {
   Briefcase,
   Calendar,
@@ -15,7 +16,23 @@ import {
   X,
 } from "lucide-react";
 import {
-  applyApprovedRevision,
+  FOCUS_RING,
+  getProfileAnalysisKey,
+  resolveProfileDomain,
+  type ActivityEvent,
+  type CareerRecommendation,
+  type CertificateEvidence,
+  type CourseEntry,
+  type GroundedOpportunityUpdate,
+  type MilestoneStatus,
+  type ProjectSubmission,
+  type RecommendationsResponse,
+  type RoadmapPlan,
+  type RuntimeMode,
+  type StudentProfile,
+} from "@/lib/domain-config";
+import {
+  decideRevision,
   clearWorkspaceState,
   computeRoadmapProgress,
   createEmptyWorkspaceState,
@@ -24,29 +41,35 @@ import {
   updateMilestoneStatus,
   type PersistedWorkspaceState,
   type WorkspaceTab,
-} from "@/lib/career-ops";
-import type {
-  ActivityEvent,
-  CareerRecommendation,
-  CertificateEvidence,
-  CourseEntry,
-  MilestoneStatus,
-  ProjectSubmission,
-  ProposedRevision,
-  RecommendationsResponse,
-  RoadmapPlan,
-  RuntimeMode,
-  StudentProfile,
-} from "@/lib/schemas";
-import { createStarterDemoActivity } from "@/lib/workspace-extras";
-import { DashboardPanel } from "./DashboardPanel";
+} from "@/lib/workspace-state";
+import { getWeeklyTasks, proposeWeeklyRevision, studyWeek } from "@/lib/weekly-plan";
+import { WeeklyPanel } from "./WeeklyPanel";
 import { OnboardingPanel } from "./OnboardingPanel";
-import {
-  OpportunityRadarPanel,
-  type OpportunitiesView,
-} from "./OpportunityRadarPanel";
-import { RecommendationsPanel } from "./RecommendationsPanel";
-import { RoadmapPanel, type RoadmapSubtab } from "./RoadmapPanel";
+import type { OpportunitiesView } from "./OpportunityRadarPanel";
+import type { RoadmapSubtab } from "./RoadmapPanel";
+
+const PanelLoadingFallback = () => (
+  <div className="rounded-xl border border-white/12 bg-[#050508] p-8 text-center text-sm text-white/60">
+    Loading workspace panel...
+  </div>
+);
+
+const DashboardPanel = dynamic(
+  () => import("./DashboardPanel").then((m) => m.DashboardPanel),
+  { loading: PanelLoadingFallback }
+);
+const RecommendationsPanel = dynamic(
+  () => import("./RecommendationsPanel").then((m) => m.RecommendationsPanel),
+  { loading: PanelLoadingFallback }
+);
+const RoadmapPanel = dynamic(
+  () => import("./RoadmapPanel").then((m) => m.RoadmapPanel),
+  { loading: PanelLoadingFallback }
+);
+const OpportunityRadarPanel = dynamic(
+  () => import("./OpportunityRadarPanel").then((m) => m.OpportunityRadarPanel),
+  { loading: PanelLoadingFallback }
+);
 
 interface HealthStatus {
   mode: RuntimeMode;
@@ -55,9 +78,6 @@ interface HealthStatus {
   geminiConfigured: boolean;
   model: string;
 }
-
-const FOCUS_RING =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-black";
 
 function makeActivityEvent(
   type: ActivityEvent["type"],
@@ -81,6 +101,7 @@ export function CareerOpsWorkspace() {
   );
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("onboarding");
   const [roadmapSubtab, setRoadmapSubtab] = useState<RoadmapSubtab>("overview");
+  const [linkedMilestoneId, setLinkedMilestoneId] = useState<string>();
   const [opportunitiesView, setOpportunitiesView] =
     useState<OpportunitiesView>("jobs");
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
@@ -88,20 +109,37 @@ export function CareerOpsWorkspace() {
 
   const [isGeneratingRecs, setIsGeneratingRecs] = useState(false);
   const [generatingPathId, setGeneratingPathId] = useState<string | null>(null);
-  const [isProposingRevision, setIsProposingRevision] = useState(false);
+  const [isCheckingLive, setIsCheckingLive] = useState(false);
 
   const [recsError, setRecsError] = useState<string | null>(null);
-  const [revisionError, setRevisionError] = useState<string | null>(null);
+  const [liveStatusNote, setLiveStatusNote] = useState<string | null>(null);
+  const [groundedUpdates, setGroundedUpdates] = useState<
+    Record<string, GroundedOpportunityUpdate>
+  >({});
+
+  const didHydrateRef = useRef(false);
+  const recsKeyRef = useRef<string | null>(null);
+  const recsAbortRef = useRef<AbortController | null>(null);
+  const recsSeqRef = useRef(0);
+  const roadmapInFlightRef = useRef(false);
+  const groundingInFlightRef = useRef(false);
+  const mobileMenuBtnRef = useRef<HTMLButtonElement | null>(null);
+  const wasDrawerOpenRef = useRef(false);
 
   useEffect(() => {
     const loaded = loadWorkspaceState();
     setState(loaded);
+    if (loaded.profile && loaded.recommendations) {
+      recsKeyRef.current = getProfileAnalysisKey(loaded.profile);
+    }
     if (loaded.profile) {
       setActiveTab("dashboard");
     }
+    didHydrateRef.current = true;
     setHydrated(true);
 
-    fetch("/api/health")
+    const controller = new AbortController();
+    fetch("/api/health", { signal: controller.signal })
       .then((res) => res.json())
       .then((data) => {
         if (typeof data?.mode === "string") {
@@ -114,7 +152,8 @@ export function CareerOpsWorkspace() {
           });
         }
       })
-      .catch(() => {
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === "AbortError") return;
         setHealth({
           mode: "demo",
           aiAvailable: false,
@@ -123,26 +162,31 @@ export function CareerOpsWorkspace() {
           model: "unavailable",
         });
       });
+
+    return () => controller.abort();
   }, []);
 
+  // Persist workspace state cleanly outside React state updaters
   useEffect(() => {
-    if (!mobileDrawerOpen) return;
+    if (!hydrated || !didHydrateRef.current) return;
+    saveWorkspaceState(state);
+  }, [hydrated, state]);
+
+  useEffect(() => {
+    if (!mobileDrawerOpen) {
+      if (wasDrawerOpenRef.current) {
+        wasDrawerOpenRef.current = false;
+        mobileMenuBtnRef.current?.focus();
+      }
+      return;
+    }
+    wasDrawerOpenRef.current = true;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") setMobileDrawerOpen(false);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [mobileDrawerOpen]);
-
-  const updateAndPersist = (
-    updater: (prev: PersistedWorkspaceState) => PersistedWorkspaceState
-  ) => {
-    setState((prev) => {
-      const next = updater(prev);
-      saveWorkspaceState(next);
-      return next;
-    });
-  };
 
   const navigateToTab = (tab: WorkspaceTab) => {
     if (tab === "events") {
@@ -159,8 +203,20 @@ export function CareerOpsWorkspace() {
 
   const fetchRecommendations = async (
     profile: StudentProfile,
-    focusRecsTab = true
+    focusRecsTab = true,
+    force = false
   ) => {
+    const analysisKey = getProfileAnalysisKey(profile);
+    if (!force && state.recommendations && recsKeyRef.current === analysisKey) {
+      if (focusRecsTab) setActiveTab("recommendations");
+      return;
+    }
+
+    recsAbortRef.current?.abort();
+    const controller = new AbortController();
+    recsAbortRef.current = controller;
+    const seq = ++recsSeqRef.current;
+
     setIsGeneratingRecs(true);
     setRecsError(null);
     if (focusRecsTab) {
@@ -172,37 +228,79 @@ export function CareerOpsWorkspace() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(profile),
+        signal: controller.signal,
       });
       const data = await res.json();
+      if (seq !== recsSeqRef.current) return;
       if (!res.ok) {
         setRecsError(data?.error || "Failed to generate recommendations.");
         return;
       }
       const typed = data as RecommendationsResponse;
-      updateAndPersist((prev) => ({
+      recsKeyRef.current = analysisKey;
+      setState((prev) => ({
         ...prev,
         profile,
         recommendations: typed,
       }));
-    } catch {
-      setRecsError("Network error while reaching recommendations route.");
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      if (seq === recsSeqRef.current) {
+        setRecsError("Network error while reaching recommendations route.");
+      }
     } finally {
-      setIsGeneratingRecs(false);
+      if (seq === recsSeqRef.current) {
+        setIsGeneratingRecs(false);
+      }
     }
   };
 
   const handleSaveAndAnalyze = async (profile: StudentProfile) => {
-    updateAndPersist((prev) => ({
+    const prevProfile = state.profile;
+    const prevDomain = prevProfile
+      ? resolveProfileDomain(prevProfile.stage, prevProfile.domain)
+      : null;
+    const nextDomain = resolveProfileDomain(profile.stage, profile.domain);
+    const contextChanged =
+      !prevProfile ||
+      prevProfile.stage !== profile.stage ||
+      prevDomain !== nextDomain;
+
+    const nextKey = getProfileAnalysisKey(profile);
+    const analysisUnchanged =
+      !contextChanged &&
+      Boolean(state.recommendations) &&
+      recsKeyRef.current === nextKey;
+
+    if (contextChanged) {
+      recsKeyRef.current = null;
+      setGroundedUpdates({});
+      setLiveStatusNote(null);
+    }
+
+    setState((prev) => ({
       ...prev,
       profile,
+      ...(contextChanged
+        ? {
+            recommendations: null,
+            selectedPathId: null,
+            roadmap: null,
+            pendingRevision: null,
+          }
+        : {}),
     }));
     setActiveTab("dashboard");
     setMobileDrawerOpen(false);
-    await fetchRecommendations(profile, false);
+
+    if (!analysisUnchanged) {
+      await fetchRecommendations(profile, false, true);
+    }
   };
 
   const handleSelectPath = async (selectedPath: CareerRecommendation) => {
-    if (!state.profile) return;
+    if (!state.profile || roadmapInFlightRef.current) return;
+    roadmapInFlightRef.current = true;
     setGeneratingPathId(selectedPath.id);
     setRecsError(null);
 
@@ -221,17 +319,19 @@ export function CareerOpsWorkspace() {
         return;
       }
       const roadmap = data as RoadmapPlan;
-      updateAndPersist((prev) => ({
+      setState((prev) => ({
         ...prev,
         selectedPathId: selectedPath.id,
+        taskProgress: {},
         roadmap,
         pendingRevision: null,
       }));
       setRoadmapSubtab("overview");
-      setActiveTab("roadmap");
+      setActiveTab("dashboard");
     } catch {
       setRecsError("Network error while generating your roadmap.");
     } finally {
+      roadmapInFlightRef.current = false;
       setGeneratingPathId(null);
     }
   };
@@ -240,7 +340,7 @@ export function CareerOpsWorkspace() {
     milestoneId: string,
     status: MilestoneStatus
   ) => {
-    updateAndPersist((prev) => {
+    setState((prev) => {
       if (!prev.roadmap) return prev;
       const target = prev.roadmap.milestones.find((m) => m.id === milestoneId);
       const nextRoadmap = updateMilestoneStatus(prev.roadmap, milestoneId, status);
@@ -264,74 +364,21 @@ export function CareerOpsWorkspace() {
     });
   };
 
-  const handleProposeRevision = async (
-    newWeeklyHours: number,
-    reason: string
-  ) => {
-    if (!state.profile || !state.roadmap) return;
-    setIsProposingRevision(true);
-    setRevisionError(null);
-
-    try {
-      const res = await fetch("/api/roadmap/revise", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          profile: state.profile,
-          currentRoadmap: state.roadmap,
-          newWeeklyHours,
-          reason,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setRevisionError(data?.error || "Could not generate proposed revision.");
-        return;
-      }
-      const proposal = data as ProposedRevision;
-      updateAndPersist((prev) => ({
-        ...prev,
-        pendingRevision: proposal,
-      }));
-    } catch {
-      setRevisionError("Network error while drafting revision proposal.");
-    } finally {
-      setIsProposingRevision(false);
-    }
+  const handleProposeRevision = async (hours: number, reason: string) => {
+    const week = studyWeek(new Date());
+    setState((prev) => prev.roadmap ? {
+      ...prev,
+      pendingRevision: proposeWeeklyRevision(prev.roadmap, hours, reason, prev.taskProgress ?? {}, week),
+    } : prev);
+    navigateToTab("dashboard");
   };
 
   const handleApproveRevision = () => {
-    updateAndPersist((prev) => {
-      if (!prev.roadmap || !prev.pendingRevision) return prev;
-      const updatedRoadmap = applyApprovedRevision(
-        prev.roadmap,
-        prev.pendingRevision
-      );
-      const updatedProfile = prev.profile
-        ? {
-            ...prev.profile,
-            weeklyHours: prev.pendingRevision.newWeeklyHours,
-            horizonWeeks: prev.pendingRevision.newHorizonWeeks,
-          }
-        : null;
-
+    setState((prev) => {
+      const accepted = decideRevision(prev, "approve");
+      if (accepted === prev || !prev.pendingRevision) return prev;
       return {
-        ...prev,
-        profile: updatedProfile,
-        roadmap: updatedRoadmap,
-        pendingRevision: null,
-        revisionHistory: [
-          {
-            id: prev.pendingRevision.id,
-            appliedAt: new Date().toISOString(),
-            previousWeeklyHours: prev.pendingRevision.previousWeeklyHours,
-            newWeeklyHours: prev.pendingRevision.newWeeklyHours,
-            preservedCompletedCount:
-              prev.pendingRevision.preservedCompletedIds.length,
-            timelineImpact: prev.pendingRevision.timelineImpact,
-          },
-          ...prev.revisionHistory,
-        ],
+        ...accepted,
         activityLog: [
           makeActivityEvent(
             "revision",
@@ -345,14 +392,11 @@ export function CareerOpsWorkspace() {
   };
 
   const handleDiscardRevision = () => {
-    updateAndPersist((prev) => ({
-      ...prev,
-      pendingRevision: null,
-    }));
+    setState((prev) => decideRevision(prev, "decline"));
   };
 
   const handleProjectEvaluated = (submission: ProjectSubmission) => {
-    updateAndPersist((prev) => {
+    setState((prev) => {
       const nextRoadmap =
         submission.passed && prev.roadmap
           ? updateMilestoneStatus(prev.roadmap, submission.milestoneId, "completed")
@@ -375,7 +419,7 @@ export function CareerOpsWorkspace() {
   };
 
   const handleAttachCertificate = (cert: CertificateEvidence) => {
-    updateAndPersist((prev) => ({
+    setState((prev) => ({
       ...prev,
       certificates: [cert, ...prev.certificates],
     }));
@@ -385,7 +429,7 @@ export function CareerOpsWorkspace() {
     certId: string,
     decision: "confirmed" | "rejected"
   ) => {
-    updateAndPersist((prev) => {
+    setState((prev) => {
       let reviewedTitle = "";
       const nextCerts = prev.certificates.map((c) => {
         if (c.id !== certId) return c;
@@ -418,7 +462,7 @@ export function CareerOpsWorkspace() {
   };
 
   const handleUpdateCourses = (courses: CourseEntry[]) => {
-    updateAndPersist((prev) => ({
+    setState((prev) => ({
       ...prev,
       courses,
       activityLog: [
@@ -432,9 +476,12 @@ export function CareerOpsWorkspace() {
     }));
   };
 
-  const handleLoadStarterDemoActivity = () => {
-    updateAndPersist((prev) => {
-      const domain = prev.profile?.domain ?? "Engineering";
+  const handleLoadStarterDemoActivity = async () => {
+    const { createStarterDemoActivity } = await import("@/lib/workspace-extras");
+    setState((prev) => {
+      const domain = prev.profile
+        ? resolveProfileDomain(prev.profile.stage, prev.profile.domain)
+        : "Engineering";
       const realOnly = prev.activityLog.filter((e) => !e.isStarterDemo);
       return {
         ...prev,
@@ -444,17 +491,79 @@ export function CareerOpsWorkspace() {
   };
 
   const handleClearStarterDemoActivity = () => {
-    updateAndPersist((prev) => ({
+    setState((prev) => ({
       ...prev,
       activityLog: prev.activityLog.filter((e) => !e.isStarterDemo),
     }));
   };
 
+  const handleCheckLiveDeadlines = async (opportunityIds: string[]) => {
+    if (!state.profile || opportunityIds.length === 0 || groundingInFlightRef.current) {
+      return;
+    }
+    const missingIds = opportunityIds.filter((id) => !groundedUpdates[id]);
+    if (missingIds.length === 0) {
+      setLiveStatusNote(
+        "Showing cached live grounding results for the visible opportunities."
+      );
+      return;
+    }
+
+    groundingInFlightRef.current = true;
+    setIsCheckingLive(true);
+    setLiveStatusNote(null);
+    try {
+      const res = await fetch("/api/opportunities/ground", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          profile: state.profile,
+          opportunityIds: missingIds,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setLiveStatusNote(
+          data?.error ||
+            "Live grounding unavailable right now — showing Curated Official Directory."
+        );
+        return;
+      }
+      if (!data.grounded || !Array.isArray(data.updates) || data.updates.length === 0) {
+        setLiveStatusNote(
+          data?.message ||
+            "Live search did not return verified current-cycle dates — continuing with Curated Official Directory."
+        );
+        return;
+      }
+      setGroundedUpdates((prev) => {
+        const nextMap = { ...prev };
+        for (const u of data.updates as GroundedOpportunityUpdate[]) {
+          nextMap[u.opportunityId] = u;
+        }
+        return nextMap;
+      });
+      setLiveStatusNote(
+        `Verified live search grounding via ${data.model}. Only verified source citations are shown.`
+      );
+    } catch {
+      setLiveStatusNote(
+        "Network error during live grounding — showing Curated Official Directory."
+      );
+    } finally {
+      groundingInFlightRef.current = false;
+      setIsCheckingLive(false);
+    }
+  };
+
   const handleResetWorkspace = () => {
+    recsAbortRef.current?.abort();
+    recsKeyRef.current = null;
     const empty = clearWorkspaceState();
     setState(empty);
     setRecsError(null);
-    setRevisionError(null);
+    setGroundedUpdates({});
+    setLiveStatusNote(null);
     setActiveTab("onboarding");
     setMobileDrawerOpen(false);
   };
@@ -518,7 +627,7 @@ export function CareerOpsWorkspace() {
       ? "Checking runtime..."
       : health.mode === "local-agy"
         ? health.aiAvailable
-          ? `Antigravity CLI (Local)`
+          ? "Antigravity CLI (Local)"
           : "Local CLI Unavailable"
         : health.mode === "gemini-api"
           ? `Gemini API (${health.model})`
@@ -527,7 +636,6 @@ export function CareerOpsWorkspace() {
   const sidebarBody = (
     <div className="flex h-full flex-col justify-between p-4">
       <div className="space-y-6">
-        {/* Brand */}
         <div className="flex items-center justify-between px-2 pt-1">
           <button
             type="button"
@@ -548,11 +656,10 @@ export function CareerOpsWorkspace() {
             aria-label="Close navigation menu"
             className={`rounded-xl border border-white/15 p-1.5 text-white lg:hidden ${FOCUS_RING}`}
           >
-            <X className="h-4 w-4" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        {/* Single Shared Primary Navigation */}
         <nav aria-label="Career Ops Workflow" className="space-y-1">
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -570,7 +677,7 @@ export function CareerOpsWorkspace() {
                 }`}
               >
                 <span className="flex items-center gap-2.5 truncate">
-                  <Icon className="h-4 w-4 shrink-0" />
+                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span className="truncate">{item.label}</span>
                 </span>
                 {item.badge && (
@@ -590,18 +697,17 @@ export function CareerOpsWorkspace() {
         </nav>
       </div>
 
-      {/* Footer Status */}
       <div className="space-y-2.5 border-t border-white/10 pt-4 text-xs">
         <div className="rounded-xl border border-white/12 bg-[#050508] p-3">
           <div className="flex items-center gap-1.5 font-semibold text-white">
-            <Sparkles className="h-3.5 w-3.5" />
+            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
             <span className="truncate">{runtimeLabel}</span>
           </div>
           <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-white/55">
-            <HardDrive className="h-3 w-3 shrink-0" />
+            <HardDrive className="h-3 w-3 shrink-0" aria-hidden="true" />
             <span className="truncate">
               {hydrated && state.profile
-                ? `${state.profile.domain ?? "Engineering"} · ${state.profile.weeklyHours}h/wk`
+                ? `${resolveProfileDomain(state.profile.stage, state.profile.domain)} · ${state.profile.weeklyHours}h/wk`
                 : "Browser-local persistence"}
             </span>
           </div>
@@ -613,7 +719,7 @@ export function CareerOpsWorkspace() {
             onClick={handleResetWorkspace}
             className={`inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-black px-3 py-2 text-xs font-medium text-white/75 transition duration-200 hover:border-white/40 hover:text-white ${FOCUS_RING}`}
           >
-            <RotateCcw className="h-3.5 w-3.5" />
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             Reset Workspace
           </button>
         )}
@@ -623,6 +729,13 @@ export function CareerOpsWorkspace() {
 
   return (
     <div className="min-h-screen bg-[#000000] text-white lg:flex">
+      <a
+        href="#main-content"
+        className={`sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:border focus:border-white focus:bg-[#0C2042] focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-white ${FOCUS_RING}`}
+      >
+        Skip to main content
+      </a>
+
       {/* Desktop Shared Sidebar */}
       <aside className="hidden w-60 shrink-0 border-r border-white/12 bg-[#050508] lg:sticky lg:top-0 lg:block lg:h-screen">
         {sidebarBody}
@@ -643,19 +756,22 @@ export function CareerOpsWorkspace() {
             {runtimeLabel}
           </span>
           <button
+            ref={mobileMenuBtnRef}
             type="button"
             onClick={() => setMobileDrawerOpen(true)}
             aria-label="Open navigation menu"
             aria-expanded={mobileDrawerOpen}
+            aria-controls="mobile-nav-drawer"
             className={`rounded-xl border border-white/20 bg-black p-2 text-white ${FOCUS_RING}`}
           >
-            <Menu className="h-4 w-4" />
+            <Menu className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       </header>
 
       {mobileDrawerOpen && (
         <div
+          id="mobile-nav-drawer"
           className="fixed inset-0 z-40 flex lg:hidden"
           role="dialog"
           aria-modal="true"
@@ -673,7 +789,11 @@ export function CareerOpsWorkspace() {
 
       {/* Main Content Area */}
       <div className="min-w-0 flex-1">
-        <main className="mx-auto max-w-6xl space-y-6 px-4 py-5 sm:px-8 sm:py-7">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="mx-auto max-w-6xl space-y-6 px-4 py-5 focus:outline-none sm:px-8 sm:py-7"
+        >
           {health?.mode === "demo" && (
             <div
               role="status"
@@ -685,14 +805,56 @@ export function CareerOpsWorkspace() {
 
           {activeTab === "onboarding" && (
             <OnboardingPanel
-              key={state.profile ? `profile-${state.updatedAt}` : "empty-profile"}
+              key={state.profile ? "has-profile" : "empty-profile"}
               initialProfile={state.profile}
               isGenerating={isGeneratingRecs}
               onSaveAndAnalyze={handleSaveAndAnalyze}
             />
           )}
 
-          {activeTab === "dashboard" && (
+          {activeTab === "dashboard" && state.roadmap && (
+            <WeeklyPanel
+              key={state.roadmap.id}
+              state={state}
+              onComplete={(id, week) => setState((prev) => {
+                if (!prev.roadmap) return prev;
+                const progress = { ...prev.taskProgress };
+                const task = getWeeklyTasks(prev.roadmap, progress, week).find((item) => item.id === id);
+                if (!task) return prev;
+                if (progress[id]) delete progress[id];
+                else progress[id] = week;
+                const milestone = prev.roadmap.milestones.find((item) => item.id === task.milestoneId);
+                const finished = Object.keys(progress).filter((key) => key.startsWith(task.milestoneId + ":")).length;
+                const roadmap = milestone && finished === milestone.estimatedHours
+                  ? updateMilestoneStatus(prev.roadmap, milestone.id, "completed")
+                  : prev.roadmap;
+                return { ...prev, roadmap, taskProgress: progress, pendingRevision: null };
+              })}
+              onReview={handleProposeRevision}
+              onApprove={handleApproveRevision}
+              onDecline={handleDiscardRevision}
+              onRoadmap={(id) => { setLinkedMilestoneId(id); setRoadmapSubtab("overview"); navigateToTab("roadmap"); }}
+            />
+          )}
+
+          {activeTab === "dashboard" && state.profile && !state.roadmap && (
+            <section className="co-focal-panel rounded-xl border border-white/20 p-5 sm:p-7">
+              <h1 className="text-2xl font-semibold text-white">Choose a career path</h1>
+              {isGeneratingRecs && <p role="status" className="mt-2 text-white/80">Comparing three paths?</p>}
+              {recsError && <p role="alert" className="mt-2 text-white">{recsError}</p>}
+              {state.recommendations && (
+                <h2 className="mt-3 text-lg text-white">
+                  Choose a recommended path (top match: {state.recommendations.recommendations[0]?.title})
+                </h2>
+              )}
+              <button type="button" className="mt-4 min-h-11 rounded bg-white px-4 font-semibold text-black"
+                onClick={() => navigateToTab("recommendations")}>
+                {state.recommendations ? "Choose Path & Build Roadmap" : "View Career Paths"}
+              </button>
+            </section>
+          )}
+
+          {activeTab === "dashboard" && (!state.profile || state.roadmap) && (
             <DashboardPanel
               state={state}
               onNavigateTab={navigateToTab}
@@ -713,7 +875,7 @@ export function CareerOpsWorkspace() {
               errorMessage={recsError}
               onRetryRecommendations={() =>
                 state.profile
-                  ? fetchRecommendations(state.profile, true)
+                  ? fetchRecommendations(state.profile, true, true)
                   : Promise.resolve()
               }
               onSelectPath={handleSelectPath}
@@ -726,18 +888,14 @@ export function CareerOpsWorkspace() {
               profile={state.profile}
               roadmap={state.roadmap}
               activeSubtab={roadmapSubtab}
+              linkedMilestoneId={linkedMilestoneId}
               onSubtabChange={setRoadmapSubtab}
-              pendingRevision={state.pendingRevision}
               revisionHistory={state.revisionHistory}
               projects={state.projects}
               certificates={state.certificates}
               courses={state.courses}
-              isProposingRevision={isProposingRevision}
-              errorMessage={revisionError}
               onMilestoneStatusChange={handleMilestoneStatusChange}
               onProposeRevision={handleProposeRevision}
-              onApproveRevision={handleApproveRevision}
-              onDiscardRevision={handleDiscardRevision}
               onProjectEvaluated={handleProjectEvaluated}
               onAttachCertificate={handleAttachCertificate}
               onReviewCertificate={handleReviewCertificate}
@@ -756,6 +914,10 @@ export function CareerOpsWorkspace() {
                 setActiveTab(view === "events" ? "events" : "radar");
               }}
               geminiConfigured={Boolean(health?.geminiConfigured)}
+              isCheckingLive={isCheckingLive}
+              liveStatusNote={liveStatusNote}
+              groundedUpdates={groundedUpdates}
+              onCheckLiveDeadlines={handleCheckLiveDeadlines}
               onGoOnboarding={() => navigateToTab("onboarding")}
             />
           )}

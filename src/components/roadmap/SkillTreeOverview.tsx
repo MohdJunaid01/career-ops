@@ -9,15 +9,17 @@ import {
   Play,
   Unlock,
 } from "lucide-react";
-import type {
-  CareerDomain,
-  MilestoneStatus,
-  ProjectSubmission,
-  RoadmapMilestone,
-  RoadmapPlan,
-} from "@/lib/schemas";
+import {
+  FOCUS_RING,
+  type CareerDomain,
+  type MilestoneStatus,
+  type ProjectSubmission,
+  type RoadmapMilestone,
+  type RoadmapPlan,
+} from "@/lib/domain-config";
 
 interface SkillTreeOverviewProps {
+  initialMilestoneId?: string;
   roadmap: RoadmapPlan;
   domain: CareerDomain;
   projects: ProjectSubmission[];
@@ -36,9 +38,6 @@ interface TreeNode extends RoadmapMilestone {
   xPercent: number;
   yPx: number;
 }
-
-const FOCUS_RING =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#050508]";
 
 function computeTreeLayout(milestones: RoadmapMilestone[]): {
   nodes: TreeNode[];
@@ -144,6 +143,7 @@ function computeTreeLayout(milestones: RoadmapMilestone[]): {
 }
 
 export function SkillTreeOverview({
+  initialMilestoneId,
   roadmap,
   domain,
   projects,
@@ -156,7 +156,7 @@ export function SkillTreeOverview({
     layout.nodes.find((n) => n.nodeState === "available") ??
     layout.nodes[0];
 
-  const [selectedId, setSelectedId] = useState<string>(defaultSelected?.id ?? "");
+  const [selectedId, setSelectedId] = useState<string>(initialMilestoneId ?? defaultSelected?.id ?? "");
   const selectedNode =
     layout.nodes.find((n) => n.id === selectedId) ?? defaultSelected;
 
@@ -395,6 +395,7 @@ export function SkillTreeOverview({
               <p className="mt-1 text-xs text-white/65">
                 Milestone {selectedNode.indexNum} of {layout.nodes.length} ·{" "}
                 {selectedMeta.label} · {selectedNode.weekRange}
+                {selectedNode.dueDate && <> · Due <time dateTime={selectedNode.dueDate}>{selectedNode.dueDate}</time></>}
               </p>
             </div>
             <span
@@ -473,6 +474,7 @@ export function SkillTreeOverview({
                   <button
                     key={statusOpt}
                     type="button"
+                    aria-pressed={active}
                     onClick={() =>
                       onMilestoneStatusChange(selectedNode.id, statusOpt)
                     }

@@ -3,12 +3,14 @@
 import { useState } from "react";
 import { BookOpen, Clock, Plus, Sparkles, Trash2 } from "lucide-react";
 import {
+  FOCUS_RING,
   GRADE_POINTS,
+  resolveProfileDomain,
   type CourseEntry,
   type CourseLetterGrade,
   type RoadmapPlan,
   type StudentProfile,
-} from "@/lib/schemas";
+} from "@/lib/domain-config";
 import {
   computeCourseworkSummary,
   getStarterCoursesForProfile,
@@ -24,8 +26,6 @@ interface CourseworkTabProps {
 }
 
 const GRADES = Object.keys(GRADE_POINTS) as CourseLetterGrade[];
-const FOCUS_RING =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#050508]";
 
 export function CourseworkTab({
   profile,
@@ -172,13 +172,14 @@ export function CourseworkTab({
             className={`inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-[#071329] px-3 py-1.5 text-xs font-semibold text-white hover:border-white/55 ${FOCUS_RING}`}
           >
             <Sparkles className="h-3.5 w-3.5" />
-            Load Starter {profile.domain ?? "Engineering"} Courses
+            Load Starter {resolveProfileDomain(profile.stage, profile.domain)} Courses
           </button>
         </div>
 
         <form onSubmit={handleAddCourse} className="mt-4 grid gap-3 sm:grid-cols-6">
           <input
             type="text"
+            aria-label="Course code"
             placeholder="Code (CS-101)"
             value={code}
             onChange={(e) => setCode(e.target.value)}
@@ -186,6 +187,7 @@ export function CourseworkTab({
           />
           <input
             type="text"
+            aria-label="Subject title"
             placeholder="Subject title..."
             value={title}
             onChange={(e) => setTitle(e.target.value)}
@@ -268,6 +270,7 @@ export function CourseworkTab({
                     <td className="py-2.5 pr-3">
                       <select
                         value={c.grade}
+                        aria-label={`Grade for ${c.title}`}
                         onChange={(e) =>
                           handleGradeChange(c.id, e.target.value as CourseLetterGrade)
                         }

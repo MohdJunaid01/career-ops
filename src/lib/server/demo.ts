@@ -1,29 +1,45 @@
-import type {
-  CareerRecommendation,
-  ProposedRevision,
-  RecommendationsResponse,
-  RoadmapPlan,
-  StudentProfile,
-} from "../schemas";
+import {
+  resolveProfileDomain,
+  type CareerRecommendation,
+  type ProposedRevision,
+  type RecommendationsResponse,
+  type RoadmapMilestone,
+  type RoadmapPlan,
+  type StudentProfile,
+} from "../domain-config";
+import {
+  buildRoadmapPlanFromPayload,
+} from "./ai-helpers";
+import { proposeWeeklyRevision, scheduleMilestones, studyWeek } from "../weekly-plan";
+
+function buildDemoRecsResponse(
+  studentSummary: string,
+  recommendations: CareerRecommendation[]
+): RecommendationsResponse {
+  return {
+    provider: "demo",
+    model: "demo-sample-v1",
+    generatedAt: new Date().toISOString(),
+    studentSummary,
+    recommendations,
+  };
+}
 
 /**
  * Deterministic, clearly labeled synthetic Demo Mode responses across
  * Class 10 stream exploration, Engineering, Medicine (non-clinical education prep),
  * and Commerce. Never claims to be live Antigravity CLI (`agy`) or live Gemini API.
  */
-export function generateDemoRecommendations(
+function getCuratedRecommendations(
   profile: StudentProfile
 ): RecommendationsResponse {
   const skillPreview = profile.skills.slice(0, 3).join(", ");
-  const domain = profile.domain ?? "Engineering";
+  const domain = resolveProfileDomain(profile.stage, profile.domain);
 
   if (profile.stage === "Class 10") {
-    return {
-      provider: "demo",
-      model: "demo-sample-v1",
-      generatedAt: new Date().toISOString(),
-      studentSummary: `[Demo Mode Synthetic] Class 10 multi-stream exploration across Engineering, Medicine, and Commerce (${profile.weeklyHours} hrs/wk, ${profile.horizonWeeks} wks, ${profile.budget}).`,
-      recommendations: [
+    return buildDemoRecsResponse(
+      `[Demo Mode Synthetic] Class 10 multi-stream exploration across Engineering, Medicine, and Commerce (${profile.weeklyHours} hrs/wk, ${profile.horizonWeeks} wks, ${profile.budget}).`,
+      [
         {
           id: "class10-engineering-pcm",
           title: "Engineering Stream — Science (PCM) + Computer Science",
@@ -100,17 +116,14 @@ export function generateDemoRecommendations(
           ],
           estimatedWeeksToReady: Math.min(profile.horizonWeeks, 12),
         },
-      ],
-    };
+      ]
+    );
   }
 
   if (domain === "Medicine") {
-    return {
-      provider: "demo",
-      model: "demo-sample-v1",
-      generatedAt: new Date().toISOString(),
-      studentSummary: `[Demo Mode Synthetic · Education & Career Prep Only, No Clinical Advice] Tailored for ${profile.stage} Medicine (${profile.weeklyHours} hrs/wk, ${profile.budget}) from ${skillPreview}.`,
-      recommendations: [
+    return buildDemoRecsResponse(
+      `[Demo Mode Synthetic · Education & Career Prep Only, No Clinical Advice] Tailored for ${profile.stage} Medicine (${profile.weeklyHours} hrs/wk, ${profile.budget}) from ${skillPreview}.`,
+      [
         {
           id: "med-preclinical-study-systems",
           title: "Pre-Clinical Foundations & Evidence Study Systems",
@@ -186,17 +199,14 @@ export function generateDemoRecommendations(
           ],
           estimatedWeeksToReady: 12,
         },
-      ],
-    };
+      ]
+    );
   }
 
   if (domain === "Commerce") {
-    return {
-      provider: "demo",
-      model: "demo-sample-v1",
-      generatedAt: new Date().toISOString(),
-      studentSummary: `[Demo Mode Synthetic] Tailored for ${profile.stage} Commerce & Finance (${profile.weeklyHours} hrs/wk, ${profile.budget}) from ${skillPreview}.`,
-      recommendations: [
+    return buildDemoRecsResponse(
+      `[Demo Mode Synthetic] Tailored for ${profile.stage} Commerce & Finance (${profile.weeklyHours} hrs/wk, ${profile.budget}) from ${skillPreview}.`,
+      [
         {
           id: "comm-accounting-audit-prep",
           title: "Financial Accounting, Audit & CA Foundation Track",
@@ -272,20 +282,17 @@ export function generateDemoRecommendations(
           ],
           estimatedWeeksToReady: 10,
         },
-      ],
-    };
+      ]
+    );
   }
 
   // Engineering (default bachelor's track)
   const hasTs = profile.skills.some((s) => /typescript|react|js/i.test(s));
   const hasPython = profile.skills.some((s) => /python/i.test(s));
 
-  return {
-    provider: "demo",
-    model: "demo-sample-v1",
-    generatedAt: new Date().toISOString(),
-    studentSummary: `[Demo Mode Synthetic] Tailored for ${profile.stage} Engineering (${profile.weeklyHours} hrs/wk, ${profile.horizonWeeks} wks, ${profile.budget}) from ${skillPreview}.`,
-    recommendations: [
+  return buildDemoRecsResponse(
+    `[Demo Mode Synthetic] Tailored for ${profile.stage} Engineering (${profile.weeklyHours} hrs/wk, ${profile.horizonWeeks} wks, ${profile.budget}) from ${skillPreview}.`,
+    [
       {
         id: "demo-fullstack-foundations",
         title: "Full-Stack Product & Web Foundations",
@@ -362,7 +369,47 @@ export function generateDemoRecommendations(
         ],
         estimatedWeeksToReady: 12,
       },
-    ],
+    ]
+  );
+}
+
+const interestsByPath: Record<string, RegExp> = {
+  "class10-engineering-pcm": /math|coding|engineer|robot/i,
+  "class10-medicine-pcb": /biology|health|medic|science/i,
+  "class10-commerce-finance": /business|money|econom|finance/i,
+  "demo-fullstack-foundations": /web|full.stack|react|product|typescript/i,
+  "demo-oss-beginner": /open.source|git|developer tools|algorithm/i,
+  "demo-python-ai-systems": /python|ai\/ml|data|machine learning|sql/i,
+  "med-preclinical-study-systems": /anatom|physiology|recall|stud(y|ies)/i,
+  "med-biomedical-research-prep": /research|biomedic|ethics/i,
+  "med-public-health-informatics": /public health|epidemiology|data/i,
+  "comm-accounting-audit-prep": /account|audit|tax/i,
+  "comm-corporate-finance-modeling": /finance|valuation|equity/i,
+  "comm-business-analytics-fintech": /analytics|fintech|sql|data/i,
+};
+
+export function generateDemoRecommendations(profile: StudentProfile): RecommendationsResponse {
+  const curated = getCuratedRecommendations(profile);
+  return {
+    ...curated,
+    studentSummary: `Three curated paths for ${profile.stage}. Compare them against your interests, ${profile.weeklyHours} hours per week, and ${profile.budget} budget.${profile.domain === "Medicine" ? " Education and career preparation only · No clinical advice." : ""}`,
+    recommendations: curated.recommendations.map((path) => {
+      const pattern = interestsByPath[path.id];
+      const interests = profile.interests.filter((interest) => pattern.test(interest));
+      const skills = profile.skills.filter((skill) => pattern.test(skill));
+      const weeks = Math.max(2, Math.ceil(path.estimatedWeeksToReady * 4 / profile.weeklyHours));
+      const scheduleScore = Math.min(15, Math.floor(15 * profile.horizonWeeks / weeks));
+      return {
+        ...path,
+        fitScore: 55 + Math.min(20, interests.length * 10) + Math.min(10, skills.length * 5) + scheduleScore,
+        reasons: [
+          interests.length ? `Interest match: ${interests.join(", ")}.`.slice(0, 250) : "Try one introductory activity to test your interest in this path.",
+          `Allow about ${weeks} weeks at ${profile.weeklyHours}h/week. Start with free resources within your ${profile.budget} budget.`,
+          ...path.reasons.slice(1, 3),
+        ],
+        estimatedWeeksToReady: Math.min(52, weeks),
+      };
+    }).sort((a, b) => b.fitScore - a.fitScore || a.id.localeCompare(b.id)),
   };
 }
 
@@ -371,22 +418,15 @@ export function generateDemoRoadmap(
   selectedPath: CareerRecommendation
 ): RoadmapPlan {
   const freeLabel = profile.budget === "$0 / Free only" ? "Free" : "Free / Low-cost";
-  const scale = Math.max(0.6, Math.min(1.6, profile.weeklyHours / 10));
-  const hrs = (base: number) => Math.max(4, Math.round(base * scale));
-  const domain = profile.domain ?? "Engineering";
+  const hrs = (base: number) => Math.round(base * 0.6);
+  const domain = resolveProfileDomain(profile.stage, profile.domain);
+
+  let summary: string;
+  let milestones: Array<Omit<RoadmapMilestone, "status" | "completedAt">>;
 
   if (profile.stage === "Class 10") {
-    return {
-      id: `demo-roadmap-${Date.now()}`,
-      pathId: selectedPath.id,
-      pathTitle: selectedPath.title,
-      weeklyHours: profile.weeklyHours,
-      horizonWeeks: profile.horizonWeeks,
-      summary: `[Demo Mode Synthetic] Class 10 stream exploration roadmap across Engineering, Medicine & Commerce paced at ${profile.weeklyHours} hrs/wk (${profile.budget}).`,
-      generatedAt: new Date().toISOString(),
-      provider: "demo",
-      model: "demo-sample-v1",
-      milestones: [
+    summary = `[Demo Mode Synthetic] Class 10 stream exploration roadmap across Engineering, Medicine & Commerce paced at ${profile.weeklyHours} hrs/wk (${profile.budget}).`;
+    milestones = [
         {
           id: "ms-1",
           phase: "Phase 1: Multi-Stream Exploration",
@@ -399,7 +439,6 @@ export function generateDemoRoadmap(
           resourceTitle: "NCERT Textbooks, NCFE & Khan Academy Guides",
           resourceCost: freeLabel,
           skillsGained: ["Math", "Communication"],
-          status: "todo",
         },
         {
           id: "ms-2",
@@ -413,7 +452,6 @@ export function generateDemoRoadmap(
           resourceTitle: "CS50x, Khan Academy Biology & NCFE Portal",
           resourceCost: freeLabel,
           skillsGained: ["Python", "Biology", "Economics"],
-          status: "todo",
         },
         {
           id: "ms-3",
@@ -427,7 +465,6 @@ export function generateDemoRoadmap(
           resourceTitle: "Hack Club, OpenWHO & RBI Financial Education",
           resourceCost: freeLabel,
           skillsGained: ["Problem Solving", "Academic Writing"],
-          status: "todo",
         },
         {
           id: "ms-4",
@@ -441,7 +478,6 @@ export function generateDemoRoadmap(
           resourceTitle: "Khan Academy Class 10 Math & NCERT Exemplar",
           resourceCost: freeLabel,
           skillsGained: ["Math", "Problem Solving"],
-          status: "todo",
         },
         {
           id: "ms-5",
@@ -455,7 +491,6 @@ export function generateDemoRoadmap(
           resourceTitle: "Hack Club / School Academic Clubs",
           resourceCost: freeLabel,
           skillsGained: ["Communication"],
-          status: "todo",
         },
         {
           id: "ms-6",
@@ -469,24 +504,11 @@ export function generateDemoRoadmap(
           resourceTitle: "Official School & Board Curriculum Guides",
           resourceCost: freeLabel,
           skillsGained: ["Study Systems"],
-          status: "todo",
         },
-      ],
-    };
-  }
-
-  if (domain === "Medicine") {
-    return {
-      id: `demo-roadmap-${Date.now()}`,
-      pathId: selectedPath.id,
-      pathTitle: selectedPath.title,
-      weeklyHours: profile.weeklyHours,
-      horizonWeeks: profile.horizonWeeks,
-      summary: `[Demo Mode Synthetic · Non-Clinical Education Prep] 1st-Year Medicine roadmap paced at ${profile.weeklyHours} hrs/wk (${profile.budget}).`,
-      generatedAt: new Date().toISOString(),
-      provider: "demo",
-      model: "demo-sample-v1",
-      milestones: [
+      ];
+  } else if (domain === "Medicine") {
+    summary = `[Demo Mode Synthetic · Non-Clinical Education Prep] 1st-Year Medicine roadmap paced at ${profile.weeklyHours} hrs/wk (${profile.budget}).`;
+    milestones = [
         {
           id: "ms-1",
           phase: "Phase 1: Pre-Clinical Study Systems",
@@ -499,7 +521,6 @@ export function generateDemoRoadmap(
           resourceTitle: "Khan Academy Biology & University Lecture Syllabi",
           resourceCost: freeLabel,
           skillsGained: ["Study Systems", "Biology"],
-          status: "todo",
         },
         {
           id: "ms-2",
@@ -513,7 +534,6 @@ export function generateDemoRoadmap(
           resourceTitle: "Khan Academy MCAT / Biochemistry (Free)",
           resourceCost: freeLabel,
           skillsGained: ["Chemistry", "Biology"],
-          status: "todo",
         },
         {
           id: "ms-3",
@@ -527,7 +547,6 @@ export function generateDemoRoadmap(
           resourceTitle: "PubMed Tutorials & OpenWHO Epidemiology Basics",
           resourceCost: freeLabel,
           skillsGained: ["Biostatistics Basics", "Academic Writing"],
-          status: "todo",
         },
         {
           id: "ms-4",
@@ -541,7 +560,6 @@ export function generateDemoRoadmap(
           resourceTitle: "World Health Organization OpenWHO Portal",
           resourceCost: freeLabel,
           skillsGained: ["Research Ethics", "Academic Writing"],
-          status: "todo",
         },
         {
           id: "ms-5",
@@ -555,7 +573,6 @@ export function generateDemoRoadmap(
           resourceTitle: "ICMR STS Official Guidelines Portal",
           resourceCost: freeLabel,
           skillsGained: ["Academic Writing", "Biostatistics Basics"],
-          status: "todo",
         },
         {
           id: "ms-6",
@@ -569,24 +586,11 @@ export function generateDemoRoadmap(
           resourceTitle: "Official University & ICMR Portal Guidelines",
           resourceCost: freeLabel,
           skillsGained: ["Study Systems", "Academic Writing"],
-          status: "todo",
         },
-      ],
-    };
-  }
-
-  if (domain === "Commerce") {
-    return {
-      id: `demo-roadmap-${Date.now()}`,
-      pathId: selectedPath.id,
-      pathTitle: selectedPath.title,
-      weeklyHours: profile.weeklyHours,
-      horizonWeeks: profile.horizonWeeks,
-      summary: `[Demo Mode Synthetic] 1st-Year Commerce & Finance roadmap paced at ${profile.weeklyHours} hrs/wk (${profile.budget}).`,
-      generatedAt: new Date().toISOString(),
-      provider: "demo",
-      model: "demo-sample-v1",
-      milestones: [
+      ];
+  } else if (domain === "Commerce") {
+    summary = `[Demo Mode Synthetic] 1st-Year Commerce & Finance roadmap paced at ${profile.weeklyHours} hrs/wk (${profile.budget}).`;
+    milestones = [
         {
           id: "ms-1",
           phase: "Phase 1: Accounting & Spreadsheet Foundations",
@@ -599,7 +603,6 @@ export function generateDemoRoadmap(
           resourceTitle: "ICAI Free Study PDFs & MIT OCW Finance Theory I",
           resourceCost: freeLabel,
           skillsGained: ["Financial Accounting", "Excel / Spreadsheets"],
-          status: "todo",
         },
         {
           id: "ms-2",
@@ -613,7 +616,6 @@ export function generateDemoRoadmap(
           resourceTitle: "RBI Financial Education & NCFE Portal",
           resourceCost: freeLabel,
           skillsGained: ["Economics", "Excel / Spreadsheets"],
-          status: "todo",
         },
         {
           id: "ms-3",
@@ -627,7 +629,6 @@ export function generateDemoRoadmap(
           resourceTitle: "MIT OCW 15.401 & NISM Free Workbooks",
           resourceCost: freeLabel,
           skillsGained: ["SQL", "Financial Accounting"],
-          status: "todo",
         },
         {
           id: "ms-4",
@@ -641,7 +642,6 @@ export function generateDemoRoadmap(
           resourceTitle: "NISM Investor Education & Free Study Material",
           resourceCost: freeLabel,
           skillsGained: ["Economics", "Communication"],
-          status: "todo",
         },
         {
           id: "ms-5",
@@ -655,7 +655,6 @@ export function generateDemoRoadmap(
           resourceTitle: "Corporate Finance & Accounting Club Prompts",
           resourceCost: freeLabel,
           skillsGained: ["Presentation", "Communication"],
-          status: "todo",
         },
         {
           id: "ms-6",
@@ -669,24 +668,11 @@ export function generateDemoRoadmap(
           resourceTitle: "Official ICAI, NISM & CFA Institute Portals",
           resourceCost: freeLabel,
           skillsGained: ["Communication", "Financial Accounting"],
-          status: "todo",
         },
-      ],
-    };
-  }
-
-  // Engineering (default)
-  return {
-    id: `demo-roadmap-${Date.now()}`,
-    pathId: selectedPath.id,
-    pathTitle: selectedPath.title,
-    weeklyHours: profile.weeklyHours,
-    horizonWeeks: profile.horizonWeeks,
-    summary: `[Demo Mode Synthetic] 1st-Year Engineering roadmap paced at ${profile.weeklyHours} hrs/wk (${profile.budget}).`,
-    generatedAt: new Date().toISOString(),
-    provider: "demo",
-    model: "demo-sample-v1",
-    milestones: [
+      ];
+  } else {
+    summary = `[Demo Mode Synthetic] 1st-Year Engineering roadmap paced at ${profile.weeklyHours} hrs/wk (${profile.budget}).`;
+    milestones = [
       {
         id: "ms-1",
         phase: "Phase 1: First-Year Engineering Foundations",
@@ -699,7 +685,6 @@ export function generateDemoRoadmap(
         resourceTitle: "CS50x & TypeScript / Pytest Official Docs",
         resourceCost: freeLabel,
         skillsGained: ["Testing", "TypeScript", "Git"],
-        status: "todo",
       },
       {
         id: "ms-2",
@@ -713,7 +698,6 @@ export function generateDemoRoadmap(
         resourceTitle: "MDN HTTP & PostgreSQL Tutorial",
         resourceCost: freeLabel,
         skillsGained: ["APIs", "SQL", "Testing"],
-        status: "todo",
       },
       {
         id: "ms-3",
@@ -727,7 +711,6 @@ export function generateDemoRoadmap(
         resourceTitle: "Next.js Learn & Official Docs",
         resourceCost: freeLabel,
         skillsGained: ["React", "TypeScript", "HTML/CSS"],
-        status: "todo",
       },
       {
         id: "ms-4",
@@ -741,7 +724,6 @@ export function generateDemoRoadmap(
         resourceTitle: "CS50x & Tech Interview Handbook (Free)",
         resourceCost: freeLabel,
         skillsGained: ["DSA", "Testing"],
-        status: "todo",
       },
       {
         id: "ms-5",
@@ -755,7 +737,6 @@ export function generateDemoRoadmap(
         resourceTitle: "First Contributions & GitHub Docs",
         resourceCost: freeLabel,
         skillsGained: ["Open Source", "Git"],
-        status: "todo",
       },
       {
         id: "ms-6",
@@ -769,59 +750,38 @@ export function generateDemoRoadmap(
         resourceTitle: "Google Build Your Future & MLH Prep Guides",
         resourceCost: freeLabel,
         skillsGained: ["Communication", "Git"],
-        status: "todo",
       },
-    ],
-  };
+    ];
+  }
+
+  if (selectedPath.id === "demo-python-ai-systems") {
+    milestones[0] = {
+      ...milestones[0],
+      title: "Build a tested Python and SQLite data workspace",
+      description: "Load sample data, validate input rows, and document how to reproduce two SQL queries.",
+      deliverable: "A Python and SQLite repository with a repeatable setup and passing validation tests",
+      resourceTitle: "Python sqlite3 documentation",
+      skillsGained: ["Python", "SQL", "Testing", "Git"],
+    };
+  }
+
+  const plan = buildRoadmapPlanFromPayload({
+    idPrefix: "demo-roadmap",
+    profile,
+    selectedPath,
+    summary,
+    milestones,
+    provider: "demo",
+    model: "demo-sample-v1",
+  });
+  const scheduled = scheduleMilestones(plan.milestones, Math.min(5, plan.weeklyHours), studyWeek(new Date()));
+  return { ...plan, milestones: scheduled.milestones, horizonWeeks: Math.max(4, scheduled.weeks) };
 }
 
 export function generateDemoRevision(
-  currentRoadmap: RoadmapPlan,
-  newWeeklyHours: number,
-  reason: string
+  roadmap: RoadmapPlan,
+  hours: number,
+  reason: string,
 ): ProposedRevision {
-  const completed = currentRoadmap.milestones.filter((m) => m.status === "completed");
-  const upcoming = currentRoadmap.milestones.filter((m) => m.status !== "completed");
-
-  const remainingHours = upcoming.reduce((acc, m) => acc + m.estimatedHours, 0);
-  const newWeeksNeeded = Math.max(4, Math.ceil(remainingHours / Math.max(2, newWeeklyHours)));
-  const ratio = currentRoadmap.weeklyHours / Math.max(2, newWeeklyHours);
-
-  let cursorWeek = 1;
-  const updatedUpcomingMilestones = upcoming.map((m) => {
-    const adjustedHours =
-      ratio > 1.3
-        ? Math.max(4, Math.round(m.estimatedHours * 0.85))
-        : m.estimatedHours;
-    const spanWeeks = Math.max(1, Math.ceil(adjustedHours / Math.max(2, newWeeklyHours)));
-    const startW = cursorWeek;
-    const endW = cursorWeek + spanWeeks - 1;
-    cursorWeek = endW + 1;
-
-    return {
-      ...m,
-      estimatedHours: adjustedHours,
-      weekRange: startW === endW ? `Week ${startW}` : `Weeks ${startW}–${endW}`,
-    };
-  });
-
-  return {
-    id: `demo-rev-${Date.now()}`,
-    previousWeeklyHours: currentRoadmap.weeklyHours,
-    newWeeklyHours,
-    newHorizonWeeks: Math.min(36, Math.max(4, newWeeksNeeded)),
-    rationale: `[Demo Mode Synthetic] Re-paced ${upcoming.length} remaining milestone(s) for ${newWeeklyHours} hrs/wk${reason ? ` (${reason})` : ""}.`,
-    timelineImpact: `Remaining ${remainingHours} hrs paced over ~${newWeeksNeeded} weeks at ${newWeeklyHours} hrs/wk.`,
-    preservedCompletedIds: completed.map((m) => m.id),
-    updatedUpcomingMilestones,
-    changesSummary: updatedUpcomingMilestones.map((m) => ({
-      milestoneId: m.id,
-      title: m.title,
-      changeType: ratio > 1.3 ? ("rescoped" as const) : ("re-paced" as const),
-      note: `Updated schedule to ${m.weekRange} (${m.estimatedHours} hrs)`,
-    })),
-    createdAt: new Date().toISOString(),
-    provider: "demo",
-    model: "demo-sample-v1",
-  };
+  return proposeWeeklyRevision(roadmap, hours, reason, {}, studyWeek(new Date()));
 }

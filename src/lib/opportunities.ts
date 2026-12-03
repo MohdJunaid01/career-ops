@@ -1,4 +1,4 @@
-import type { AcademicStage, CareerDomain, RoadmapPlan, StudentProfile } from "./schemas";
+import type { AcademicStage, CareerDomain, RoadmapPlan, StudentProfile } from "./domain-config";
 
 export interface CuratedOpportunity {
   id: string;

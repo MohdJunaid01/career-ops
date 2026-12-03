@@ -1,8 +1,10 @@
 import {
   ALLOWED_CERT_MIME_TYPES,
   COURSEWORK_SCALE_NAME,
+  DOMAIN_CONTEXT_RULES,
   GRADE_POINTS,
   MAX_CERT_FILE_BYTES,
+  resolveProfileDomain,
   type ActivityEvent,
   type CareerDomain,
   type CertificateEvidence,
@@ -10,7 +12,7 @@ import {
   type ProjectSubmission,
   type RoadmapPlan,
   type StudentProfile,
-} from "./schemas";
+} from "./domain-config";
 
 export interface LearningCertificationOption {
   id: string;
@@ -132,33 +134,15 @@ export const CERTIFICATION_OPTIONS: LearningCertificationOption[] = [
 ];
 
 export function getStarterCoursesForProfile(profile: StudentProfile): CourseEntry[] {
-  const domain = profile.domain ?? "Engineering";
-  if (profile.stage === "Class 10") {
-    return [
-      { id: "c1", code: "MATH-10", title: "Class 10 Mathematics", credits: 4, grade: "A", weeklyHours: 6, isStarterSample: true },
-      { id: "c2", code: "SCI-10", title: "Class 10 Science (Physics, Chem, Bio)", credits: 4, grade: "A-", weeklyHours: 6, isStarterSample: true },
-      { id: "c3", code: "CS-10", title: "Computer Applications / Foundations", credits: 2, grade: "A", weeklyHours: 3, isStarterSample: true },
-    ];
-  }
-  if (domain === "Medicine") {
-    return [
-      { id: "c1", code: "ANAT-101", title: "Human Anatomy Foundations", credits: 4, grade: "A-", weeklyHours: 8, isStarterSample: true },
-      { id: "c2", code: "PHYS-102", title: "Medical Physiology I", credits: 4, grade: "B+", weeklyHours: 7, isStarterSample: true },
-      { id: "c3", code: "BIOC-103", title: "Biochemistry & Cellular Metabolism", credits: 3, grade: "A", weeklyHours: 5, isStarterSample: true },
-    ];
-  }
-  if (domain === "Commerce") {
-    return [
-      { id: "c1", code: "ACCT-101", title: "Financial Accounting I", credits: 4, grade: "A", weeklyHours: 5, isStarterSample: true },
-      { id: "c2", code: "ECON-102", title: "Microeconomics & Markets", credits: 4, grade: "A-", weeklyHours: 5, isStarterSample: true },
-      { id: "c3", code: "STAT-103", title: "Business Statistics & Excel", credits: 3, grade: "B+", weeklyHours: 4, isStarterSample: true },
-    ];
-  }
-  return [
-    { id: "c1", code: "CS-101", title: "Intro to Programming & Problem Solving", credits: 4, grade: "A", weeklyHours: 6, isStarterSample: true },
-    { id: "c2", code: "MATH-102", title: "Discrete Mathematics & Logic", credits: 4, grade: "A-", weeklyHours: 5, isStarterSample: true },
-    { id: "c3", code: "ENG-103", title: "Systems & Technical Communication", credits: 3, grade: "B+", weeklyHours: 3, isStarterSample: true },
-  ];
+  const key =
+    profile.stage === "Class 10"
+      ? "Exploring"
+      : resolveProfileDomain(profile.stage, profile.domain);
+  return DOMAIN_CONTEXT_RULES[key].starterCourses.map((course, idx) => ({
+    ...course,
+    id: `c${idx + 1}`,
+    isStarterSample: true,
+  }));
 }
 
 export interface CourseworkSummary {
@@ -250,7 +234,10 @@ export function computeSkillsMatrix(
   projects: ProjectSubmission[],
   certificates: CertificateEvidence[]
 ): SkillStatusItem[] {
-  const map = new Map<string, { status: SkillStatusItem["status"]; sources: Set<string> }>();
+  const map = new Map<
+    string,
+    { display: string; status: SkillStatusItem["status"]; sources: Set<string> }
+  >();
 
   const touch = (rawSkill: string, status: SkillStatusItem["status"], source: string) => {
     const skill = rawSkill.trim();
@@ -258,7 +245,7 @@ export function computeSkillsMatrix(
     const key = skill.toLowerCase();
     const existing = map.get(key);
     if (!existing) {
-      map.set(key, { status, sources: new Set([source]) });
+      map.set(key, { display: skill, status, sources: new Set([source]) });
       return;
     }
     existing.sources.add(source);
@@ -314,19 +301,11 @@ export function computeSkillsMatrix(
     }
   }
 
-  return Array.from(map.entries()).map(([lower, data]) => {
-    const display =
-      lower === "sql"
-        ? "SQL"
-        : lower === "dsa"
-          ? "DSA"
-          : lower.replace(/\b\w/g, (ch) => ch.toUpperCase());
-    return {
-      skill: display,
-      status: data.status,
-      sources: Array.from(data.sources),
-    };
-  });
+  return Array.from(map.values()).map((data) => ({
+    skill: data.display,
+    status: data.status,
+    sources: Array.from(data.sources),
+  }));
 }
 
 export interface ActivityBucket {
@@ -379,19 +358,7 @@ export function createStarterDemoActivity(
     return d.toISOString().slice(0, 10);
   };
 
-  const label1 =
-    domain === "Medicine"
-      ? "Starter Demo Record: Set up Anatomy spaced-repetition deck"
-      : domain === "Commerce"
-        ? "Starter Demo Record: Built 3-statement Excel template"
-        : "Starter Demo Record: Completed typed Git repo baseline";
-
-  const label2 =
-    domain === "Medicine"
-      ? "Starter Demo Record: Reviewed OpenWHO epidemiology intro"
-      : domain === "Commerce"
-        ? "Starter Demo Record: Analyzed 2 public annual report ratios"
-        : "Starter Demo Record: Verified unit tests & API schema";
+  const [label1, label2] = DOMAIN_CONTEXT_RULES[domain].starterActivityLabels;
 
   return [
     {

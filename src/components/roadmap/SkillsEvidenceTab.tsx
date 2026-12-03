@@ -6,7 +6,7 @@ import type {
   ProjectSubmission,
   RoadmapPlan,
   StudentProfile,
-} from "@/lib/schemas";
+} from "@/lib/domain-config";
 import { computeSkillsMatrix } from "@/lib/workspace-extras";
 
 interface SkillsEvidenceTabProps {

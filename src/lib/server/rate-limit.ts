@@ -6,6 +6,7 @@ const MAX_BODY_BYTES = 32 * 1024;
 const WINDOW_MS = 10 * 60 * 1000; // 10 minutes
 const MAX_REQUESTS_PER_IP = 20;
 const MAX_GLOBAL_REQUESTS = 100;
+const MAX_TRACKED_IPS = 500;
 
 interface RateBucket {
   timestamps: number[];
@@ -75,7 +76,21 @@ export function checkRateLimit(clientIp: string): {
     return { allowed: false, retryAfterSeconds, remaining: 0 };
   }
 
-  // Per-IP window
+  // Per-IP window (prune stale buckets if tracked IPs grow large)
+  if (ipBuckets.size >= MAX_TRACKED_IPS) {
+    for (const [key, bucket] of ipBuckets) {
+      const latest = bucket.timestamps[bucket.timestamps.length - 1] ?? 0;
+      if (latest < cutoff) {
+        ipBuckets.delete(key);
+      }
+    }
+    while (ipBuckets.size >= MAX_TRACKED_IPS) {
+      const oldestKey = ipBuckets.keys().next().value;
+      if (!oldestKey) break;
+      ipBuckets.delete(oldestKey);
+    }
+  }
+
   const existing = ipBuckets.get(clientIp);
   const recentIp = existing ? pruneOld(existing.timestamps, cutoff) : [];
 

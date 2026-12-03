@@ -4,8 +4,21 @@ import {
   computeNextAction,
   computeRoadmapProgress,
   createEmptyWorkspaceState,
+  loadWorkspaceState,
+  saveWorkspaceState,
+  STORAGE_KEY,
   updateMilestoneStatus,
 } from "./career-ops";
+import {
+  CAREER_DOMAINS,
+  DEMO_CLASS_10_PROFILE,
+  DOMAIN_CONTEXT_RULES,
+  getDefaultGoalForContext,
+  getProfileAnalysisKey,
+  getRevisionExamplesForProfile,
+  parseGitHubRepoUrl,
+  resolveProfileDomain,
+} from "./domain-config";
 import { evaluateOpportunities, SAMPLE_EVENTS } from "./opportunities";
 import {
   ACADEMIC_STAGES,
@@ -22,12 +35,14 @@ import {
   type RoadmapPlan,
   type StudentProfile,
 } from "./schemas";
+import { sanitizeCitationUrl } from "./server/ai-helpers";
 import { evaluateProjectSimulated } from "./server/project-evaluator";
 import {
   buildActivitySeries,
   computeCourseworkSummary,
   computeSkillsMatrix,
   createStarterDemoActivity,
+  getStarterCoursesForProfile,
   validateCertificateAttachment,
 } from "./workspace-extras";
 import {
@@ -684,5 +699,160 @@ describe("Dashboard activity, skills matrix, project rubric, certificates, cours
         e.sourceLabel.includes("No Invented Live Deadline")
       )
     ).toBe(true);
+  });
+});
+
+describe("Consolidated domain rules, security hardening & full student journey", () => {
+  it("consolidates domain & stage rules consistently across all domains and Class 10", () => {
+    for (const domain of CAREER_DOMAINS) {
+      const rule = DOMAIN_CONTEXT_RULES[domain];
+      expect(rule.interestPresets.length).toBeGreaterThan(0);
+      expect(rule.skillPresets.length).toBeGreaterThan(0);
+      expect(rule.starterCourses).toHaveLength(3);
+      expect(rule.revisionExamples.length).toBeGreaterThanOrEqual(2);
+    }
+
+    expect(resolveProfileDomain("Class 10")).toBe("Exploring");
+    expect(resolveProfileDomain("1st Year")).toBe("Engineering");
+    expect(resolveProfileDomain("1st Year", "Medicine")).toBe("Medicine");
+    expect(getDefaultGoalForContext("Class 10", "Exploring")).toBe(
+      DEMO_CLASS_10_PROFILE.targetGoal
+    );
+    expect(getRevisionExamplesForProfile(DEMO_CLASS_10_PROFILE)[0].label).toMatch(
+      /Board Exam/i
+    );
+    expect(getStarterCoursesForProfile(DEMO_FIRST_YEAR_PRESETS.medicine)[0].code).toBe(
+      "ANAT-101"
+    );
+    expect(getStarterCoursesForProfile(DEMO_FIRST_YEAR_PRESETS.commerce)[0].code).toBe(
+      "ACCT-101"
+    );
+  });
+
+  it("deduplicates recommendation analysis keys when only display name changes", () => {
+    const a = { ...DEMO_FIRST_YEAR_PROFILE, name: "Aarav" };
+    const b = { ...DEMO_FIRST_YEAR_PROFILE, name: "Aarav Updated" };
+    const c = { ...DEMO_FIRST_YEAR_PROFILE, domain: "Medicine" as const };
+    expect(getProfileAnalysisKey(a)).toBe(getProfileAnalysisKey(b));
+    expect(getProfileAnalysisKey(a)).not.toBe(getProfileAnalysisKey(c));
+  });
+
+  it("preserves original skill casing in skills matrix", () => {
+    const matrix = computeSkillsMatrix(DEMO_FIRST_YEAR_PROFILE, null, [], []);
+    expect(matrix.map((m) => m.skill)).toContain("HTML/CSS");
+    expect(matrix.map((m) => m.skill)).toContain("SQL");
+  });
+
+  it("blocks GitHub path traversal, oversized bodies, and unsafe citation URLs", async () => {
+    expect(parseGitHubRepoUrl("https://github.com/owner/..")).toBeNull();
+    expect(parseGitHubRepoUrl("https://github.com/../repo")).toBeNull();
+    expect(parseGitHubRepoUrl("https://github.com/vercel/next.js")).toEqual({
+      owner: "vercel",
+      repo: "next.js",
+    });
+
+    const traversal = ProjectEvaluationRequestSchema.safeParse({
+      milestoneId: "ms-1",
+      milestoneTitle: "Test",
+      milestoneDeliverable: "Repo",
+      domain: "Engineering",
+      repoUrl: "https://github.com/owner/..",
+      summary: "Attempted path traversal test",
+    });
+    expect(traversal.success).toBe(false);
+
+    expect(sanitizeCitationUrl("javascript:alert(1)")).toBeNull();
+    expect(sanitizeCitationUrl("data:text/html,hi")).toBeNull();
+    expect(sanitizeCitationUrl("https://summerofcode.withgoogle.com/")).toBe(
+      "https://summerofcode.withgoogle.com/"
+    );
+
+    resetRateLimitsForTests();
+    const bigBody = JSON.stringify({
+      ...DEMO_FIRST_YEAR_PROFILE,
+      targetGoal: "x".repeat(40_000),
+    });
+    const bigReq = new Request("http://localhost:3000/api/recommendations", {
+      method: "POST",
+      headers: {
+        host: "localhost:3000",
+        origin: "http://localhost:3000",
+        "content-type": "application/json",
+      },
+      body: bigBody,
+    });
+    const guarded = await parseAndGuardAiRequest(bigReq, StudentProfileSchema);
+    expect(guarded.ok).toBe(false);
+    if (!guarded.ok) {
+      expect(guarded.response.status).toBe(413);
+    }
+  });
+
+  it("completes a full 1st-year student journey with approval, persistence, and opportunities", () => {
+    const store = new Map<string, string>();
+    const prevWindow = globalThis.window;
+    (globalThis as unknown as { window: unknown }).window = {
+      localStorage: {
+        getItem: (k: string) => store.get(k) ?? null,
+        setItem: (k: string, v: string) => store.set(k, v),
+        removeItem: (k: string) => store.delete(k),
+      },
+    };
+
+    try {
+      const profile = DEMO_FIRST_YEAR_PRESETS.engineering;
+      const recs = generateDemoRecommendations(profile);
+      const roadmap = generateDemoRoadmap(profile, recs.recommendations[0]);
+      const progressed = updateMilestoneStatus(roadmap, "ms-1", "completed");
+      const proposal = generateDemoRevision(progressed, 3, "Midterms");
+
+      // Before approval the original six-hour roadmap remains accepted.
+      const beforeApprove = {
+        ...createEmptyWorkspaceState(),
+        profile,
+        recommendations: recs,
+        selectedPathId: recs.recommendations[0].id,
+        roadmap: progressed,
+        pendingRevision: proposal,
+      };
+      saveWorkspaceState(beforeApprove);
+      const reloadedPending = loadWorkspaceState();
+      expect(reloadedPending.pendingRevision?.newWeeklyHours).toBe(3);
+      expect(reloadedPending.roadmap?.weeklyHours).toBe(6);
+      expect(computeNextAction(reloadedPending).urgency).toBe("approval");
+
+      // After explicit approval, completed milestone stays locked & revision persists
+      const approvedRoadmap = applyApprovedRevision(
+        reloadedPending.roadmap!,
+        reloadedPending.pendingRevision!
+      );
+      saveWorkspaceState({
+        ...reloadedPending,
+        profile: {
+          ...profile,
+          weeklyHours: proposal.newWeeklyHours,
+          horizonWeeks: proposal.newHorizonWeeks,
+        },
+        roadmap: approvedRoadmap,
+        pendingRevision: null,
+      });
+
+      const persisted = loadWorkspaceState();
+      expect(persisted.pendingRevision).toBeNull();
+      expect(persisted.roadmap?.weeklyHours).toBe(3);
+      expect(persisted.roadmap?.milestones[0].id).toBe("ms-1");
+      expect(persisted.roadmap?.milestones[0].status).toBe("completed");
+
+      const radar = evaluateOpportunities(persisted.profile!, persisted.roadmap);
+      const step = radar.find((o) => o.id === "google-step");
+      expect(step?.isStageEligible).toBe(true);
+      expect(step?.readinessScore).toBeGreaterThan(0);
+
+      // Corrupted localStorage falls back safely without throwing
+      store.set(STORAGE_KEY, JSON.stringify({ version: 1, profile: { stage: "BAD" } }));
+      expect(loadWorkspaceState().profile).toBeNull();
+    } finally {
+      (globalThis as unknown as { window: unknown }).window = prevWindow;
+    }
   });
 });

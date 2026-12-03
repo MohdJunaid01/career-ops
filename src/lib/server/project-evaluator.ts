@@ -1,9 +1,9 @@
 import {
-  GITHUB_REPO_URL_REGEX,
+  parseGitHubRepoUrl,
   type CareerDomain,
   type ProjectRubricCriterion,
   type ProjectSubmission,
-} from "../schemas";
+} from "../domain-config";
 import { getRuntimeMode } from "./env";
 
 interface EvaluateProjectInput {
@@ -48,9 +48,9 @@ export function evaluateProjectSimulated(
   input: EvaluateProjectInput,
   noteOverride?: string
 ): ProjectSubmission {
-  const match = input.repoUrl.match(GITHUB_REPO_URL_REGEX);
-  const owner = match?.[1] ?? "owner";
-  const repo = match?.[2] ?? "repo";
+  const parsed = parseGitHubRepoUrl(input.repoUrl);
+  const owner = parsed?.owner ?? "owner";
+  const repo = parsed?.repo ?? "repo";
 
   const summaryCrit = scoreDeliverableSummary(input.summary, input.milestoneTitle);
   const repoTokens = `${owner} ${repo} ${input.summary}`.toLowerCase();
@@ -118,22 +118,26 @@ export async function evaluateProjectSubmission(
     return evaluateProjectSimulated(input);
   }
 
-  const match = input.repoUrl.match(GITHUB_REPO_URL_REGEX);
-  if (!match) {
+  const parsed = parseGitHubRepoUrl(input.repoUrl);
+  if (!parsed) {
     return evaluateProjectSimulated(input);
   }
 
-  const [, owner, repo] = match;
+  const { owner, repo } = parsed;
   const headers = {
     Accept: "application/vnd.github+json",
     "User-Agent": "CareerOps-Local-Evaluator",
   };
 
   try {
-    const repoRes = await fetch(
-      `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`,
-      { headers, signal: AbortSignal.timeout(6000) }
-    );
+    const baseRepoUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
+    const [repoRes, readmeRes] = await Promise.all([
+      fetch(baseRepoUrl, { headers, signal: AbortSignal.timeout(6000) }),
+      fetch(`${baseRepoUrl}/readme`, {
+        headers,
+        signal: AbortSignal.timeout(5000),
+      }).catch(() => null),
+    ]);
 
     if (repoRes.status === 404) {
       const summaryCrit = scoreDeliverableSummary(input.summary, input.milestoneTitle);
@@ -192,11 +196,6 @@ export async function evaluateProjectSubmission(
       license?: { spdx_id?: string } | null;
       private?: boolean;
     };
-
-    const readmeRes = await fetch(
-      `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/readme`,
-      { headers, signal: AbortSignal.timeout(5000) }
-    ).catch(() => null);
 
     const hasReadme = Boolean(readmeRes && readmeRes.ok);
     const desc = (repoData.description ?? "").trim();

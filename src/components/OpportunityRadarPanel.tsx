@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   ArrowRight,
   Check,
@@ -9,13 +9,15 @@ import {
   Loader2,
   Lock,
 } from "lucide-react";
+import {
+  FOCUS_RING,
+  resolveProfileDomain,
+  type CareerDomain,
+  type GroundedOpportunityUpdate,
+  type RoadmapPlan,
+  type StudentProfile,
+} from "@/lib/domain-config";
 import { evaluateOpportunities, SAMPLE_EVENTS } from "@/lib/opportunities";
-import type {
-  CareerDomain,
-  GroundedOpportunityUpdate,
-  RoadmapPlan,
-  StudentProfile,
-} from "@/lib/schemas";
 
 export type OpportunitiesView = "events" | "jobs";
 
@@ -25,13 +27,26 @@ interface OpportunityRadarPanelProps {
   activeView: OpportunitiesView;
   onViewChange: (view: OpportunitiesView) => void;
   geminiConfigured: boolean;
+  isCheckingLive: boolean;
+  liveStatusNote: string | null;
+  groundedUpdates: Record<string, GroundedOpportunityUpdate>;
+  onCheckLiveDeadlines: (opportunityIds: string[]) => Promise<void>;
   onGoOnboarding: () => void;
 }
 
 type DomainFilter = "recommended" | "all" | Exclude<CareerDomain, "Exploring">;
 
-const FOCUS_RING =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-black";
+function matchesDomainFilter(
+  itemDomain: Exclude<CareerDomain, "Exploring">,
+  domainFilter: DomainFilter,
+  profileDomain: CareerDomain
+): boolean {
+  if (domainFilter === "all") return true;
+  if (domainFilter === "recommended") {
+    return profileDomain === "Exploring" ? true : itemDomain === profileDomain;
+  }
+  return itemDomain === domainFilter;
+}
 
 export function OpportunityRadarPanel({
   profile,
@@ -39,6 +54,10 @@ export function OpportunityRadarPanel({
   activeView,
   onViewChange,
   geminiConfigured,
+  isCheckingLive,
+  liveStatusNote,
+  groundedUpdates,
+  onCheckLiveDeadlines,
   onGoOnboarding,
 }: OpportunityRadarPanelProps) {
   const [domainFilter, setDomainFilter] = useState<DomainFilter>("recommended");
@@ -48,21 +67,15 @@ export function OpportunityRadarPanel({
   const [eventStageFilter, setEventStageFilter] = useState<
     "All" | "Class 10" | "Bachelor's"
   >("All");
+  const eventsTabRef = useRef<HTMLButtonElement | null>(null);
+  const jobsTabRef = useRef<HTMLButtonElement | null>(null);
 
-  const [isCheckingLive, setIsCheckingLive] = useState(false);
-  const [liveStatusNote, setLiveStatusNote] = useState<string | null>(null);
-  const [groundedUpdates, setGroundedUpdates] = useState<
-    Record<string, GroundedOpportunityUpdate>
-  >({});
-
-  const profileDomain = profile?.domain ?? "Engineering";
+  const profileDomain = profile
+    ? resolveProfileDomain(profile.stage, profile.domain)
+    : "Engineering";
 
   const filteredEvents = SAMPLE_EVENTS.filter((ev) => {
-    if (domainFilter === "recommended") {
-      if (profileDomain !== "Exploring" && ev.domain !== profileDomain) {
-        return false;
-      }
-    } else if (domainFilter !== "all" && ev.domain !== domainFilter) {
+    if (!matchesDomainFilter(ev.domain, domainFilter, profileDomain)) {
       return false;
     }
 
@@ -80,66 +93,38 @@ export function OpportunityRadarPanel({
   });
 
   const allOpportunities = profile ? evaluateOpportunities(profile, roadmap) : [];
-  const filteredJobs = allOpportunities.filter((opp) => {
-    if (domainFilter === "all") return true;
-    if (domainFilter === "recommended") {
-      return profileDomain === "Exploring" ? true : opp.domain === profileDomain;
-    }
-    return opp.domain === domainFilter;
-  });
+  const filteredJobs = allOpportunities.filter((opp) =>
+    matchesDomainFilter(opp.domain, domainFilter, profileDomain)
+  );
 
-  const handleCheckLiveDeadlines = async () => {
-    if (!profile) return;
-    setIsCheckingLive(true);
-    setLiveStatusNote(null);
-    try {
-      const res = await fetch("/api/opportunities/ground", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          profile,
-          opportunityIds: filteredJobs.slice(0, 4).map((o) => o.id),
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setLiveStatusNote(
-          data?.error ||
-            "Live grounding unavailable right now — showing Curated Official Directory."
-        );
-        return;
-      }
-      if (!data.grounded || !Array.isArray(data.updates) || data.updates.length === 0) {
-        setLiveStatusNote(
-          data?.message ||
-            "Live search did not return verified current-cycle dates — continuing with Curated Official Directory."
-        );
-        return;
-      }
-      const nextMap: Record<string, GroundedOpportunityUpdate> = {};
-      for (const u of data.updates as GroundedOpportunityUpdate[]) {
-        nextMap[u.opportunityId] = u;
-      }
-      setGroundedUpdates(nextMap);
-      setLiveStatusNote(
-        `Verified live search grounding via ${data.model}. Only verified source citations are shown.`
-      );
-    } catch {
-      setLiveStatusNote(
-        "Network error during live grounding — showing Curated Official Directory."
-      );
-    } finally {
-      setIsCheckingLive(false);
+  const handleViewTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+    if (
+      e.key !== "ArrowLeft" &&
+      e.key !== "ArrowRight" &&
+      e.key !== "Home" &&
+      e.key !== "End"
+    ) {
+      return;
     }
+    e.preventDefault();
+    const nextView: OpportunitiesView =
+      e.key === "Home"
+        ? "events"
+        : e.key === "End"
+          ? "jobs"
+          : activeView === "events"
+            ? "jobs"
+            : "events";
+    onViewChange(nextView);
+    (nextView === "events" ? eventsTabRef : jobsTabRef).current?.focus();
   };
 
   return (
     <section className="space-y-6">
-      {/* Header matching bottom-right reference */}
       <div>
-        <h2 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+        <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
           Opportunities
-        </h2>
+        </h1>
         <p className="mt-1 text-sm text-white/60">
           Discover relevant sample events, competitions, and curated official openings without invented live deadlines.
         </p>
@@ -153,10 +138,15 @@ export function OpportunityRadarPanel({
           className="inline-flex rounded-xl border border-white/15 bg-[#050508] p-1"
         >
           <button
+            ref={eventsTabRef}
+            id="opp-tab-events"
             type="button"
             role="tab"
             aria-selected={activeView === "events"}
+            aria-controls="opp-tabpanel"
+            tabIndex={activeView === "events" ? 0 : -1}
             onClick={() => onViewChange("events")}
+            onKeyDown={handleViewTabKeyDown}
             className={`rounded-xl px-5 py-2 text-xs font-semibold transition duration-200 ${FOCUS_RING} ${
               activeView === "events"
                 ? "border border-white/35 bg-[#0C2042] text-white"
@@ -166,10 +156,15 @@ export function OpportunityRadarPanel({
             Events
           </button>
           <button
+            ref={jobsTabRef}
+            id="opp-tab-jobs"
             type="button"
             role="tab"
             aria-selected={activeView === "jobs"}
+            aria-controls="opp-tabpanel"
+            tabIndex={activeView === "jobs" ? 0 : -1}
             onClick={() => onViewChange("jobs")}
+            onKeyDown={handleViewTabKeyDown}
             className={`rounded-xl px-5 py-2 text-xs font-semibold transition duration-200 ${FOCUS_RING} ${
               activeView === "jobs"
                 ? "border border-white/35 bg-[#0C2042] text-white"
@@ -183,8 +178,8 @@ export function OpportunityRadarPanel({
         {activeView === "jobs" && profile && (
           <button
             type="button"
-            onClick={handleCheckLiveDeadlines}
-            disabled={isCheckingLive || !geminiConfigured}
+            onClick={() => onCheckLiveDeadlines(filteredJobs.slice(0, 4).map((o) => o.id))}
+            disabled={isCheckingLive || !geminiConfigured || filteredJobs.length === 0}
             className={`inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-[#050508] px-3.5 py-2 text-xs font-semibold text-white/85 hover:border-white/45 disabled:cursor-not-allowed disabled:opacity-45 ${FOCUS_RING}`}
           >
             {isCheckingLive ? (
@@ -219,6 +214,7 @@ export function OpportunityRadarPanel({
           <button
             key={tab.id}
             type="button"
+            aria-pressed={domainFilter === tab.id}
             onClick={() => setDomainFilter(tab.id)}
             className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition duration-200 ${FOCUS_RING} ${
               domainFilter === tab.id
@@ -231,7 +227,13 @@ export function OpportunityRadarPanel({
         ))}
       </div>
 
-      {/* VIEW 1: EVENTS (Neat List Rows matching reference bottom-right) */}
+      {/* VIEW 1: EVENTS */}
+      <div
+        id="opp-tabpanel"
+        role="tabpanel"
+        aria-labelledby={activeView === "events" ? "opp-tab-events" : "opp-tab-jobs"}
+        className="space-y-6"
+      >
       {activeView === "events" && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-4 rounded-xl border border-white/12 bg-[#050508] px-4 py-3 text-xs">
@@ -242,6 +244,7 @@ export function OpportunityRadarPanel({
                   <button
                     key={t}
                     type="button"
+                    aria-pressed={eventTypeFilter === t}
                     onClick={() => setEventTypeFilter(t)}
                     className={`rounded-xl border px-2.5 py-1 text-xs font-medium transition duration-200 ${FOCUS_RING} ${
                       eventTypeFilter === t
@@ -261,6 +264,7 @@ export function OpportunityRadarPanel({
                 <button
                   key={s}
                   type="button"
+                  aria-pressed={eventStageFilter === s}
                   onClick={() => setEventStageFilter(s)}
                   className={`rounded-xl border px-2.5 py-1 text-xs font-medium transition duration-200 ${FOCUS_RING} ${
                     eventStageFilter === s
@@ -481,6 +485,7 @@ export function OpportunityRadarPanel({
           </div>
         </>
       )}
+      </div>
     </section>
   );
 }

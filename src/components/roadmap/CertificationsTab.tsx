@@ -10,7 +10,12 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import type { CertificateEvidence, StudentProfile } from "@/lib/schemas";
+import {
+  FOCUS_RING,
+  resolveProfileDomain,
+  type CertificateEvidence,
+  type StudentProfile,
+} from "@/lib/domain-config";
 import {
   CERTIFICATION_OPTIONS,
   validateCertificateAttachment,
@@ -27,16 +32,13 @@ interface CertificationsTabProps {
   ) => void;
 }
 
-const FOCUS_RING =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#050508]";
-
 export function CertificationsTab({
   profile,
   certificates,
   onAttachCertificate,
   onReviewCertificate,
 }: CertificationsTabProps) {
-  const profileDomain = profile.domain ?? "Engineering";
+  const profileDomain = resolveProfileDomain(profile.stage, profile.domain);
   const relevantOptions = CERTIFICATION_OPTIONS.filter(
     (opt) => profileDomain === "Exploring" || opt.domain === profileDomain
   );
@@ -106,6 +108,7 @@ export function CertificationsTab({
               <button
                 key={tier}
                 type="button"
+                aria-pressed={costFilter === tier}
                 onClick={() => setCostFilter(tier)}
                 className={`rounded-xl border px-3 py-1 text-xs font-semibold transition duration-200 ${FOCUS_RING} ${
                   costFilter === tier
@@ -165,10 +168,11 @@ export function CertificationsTab({
                 </a>
                 <button
                   type="button"
+                  aria-pressed={selectedOption.id === opt.id}
                   onClick={() => setSelectedOptionId(opt.id)}
                   className={`rounded-xl border border-white/25 bg-black/70 px-2.5 py-1 text-[11px] font-semibold text-white hover:border-white/55 ${FOCUS_RING}`}
                 >
-                  Select
+                  {selectedOption.id === opt.id ? "Selected" : "Select"}
                 </button>
               </div>
             </article>
@@ -189,7 +193,7 @@ export function CertificationsTab({
             </div>
 
             <label
-              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/35 bg-[#0C2042] px-4 py-2 text-xs font-semibold text-white hover:border-white/70 ${FOCUS_RING}`}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-white/35 bg-[#0C2042] px-4 py-2 text-xs font-semibold text-white hover:border-white/70 focus-within:outline-none focus-within:ring-2 focus-within:ring-white/80 focus-within:ring-offset-2 focus-within:ring-offset-[#050508]"
             >
               <Upload className="h-3.5 w-3.5" />
               Attach Certificate File

@@ -9,11 +9,13 @@ import {
   RefreshCw,
   ShieldAlert,
 } from "lucide-react";
-import type {
-  CareerRecommendation,
-  RecommendationsResponse,
-  StudentProfile,
-} from "@/lib/schemas";
+import {
+  FOCUS_RING,
+  resolveProfileDomain,
+  type CareerRecommendation,
+  type RecommendationsResponse,
+  type StudentProfile,
+} from "@/lib/domain-config";
 
 interface RecommendationsPanelProps {
   profile: StudentProfile | null;
@@ -26,9 +28,6 @@ interface RecommendationsPanelProps {
   onSelectPath: (path: CareerRecommendation) => Promise<void>;
   onGoOnboarding: () => void;
 }
-
-const FOCUS_RING =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-black";
 
 export function RecommendationsPanel({
   profile,
@@ -44,10 +43,10 @@ export function RecommendationsPanel({
   if (!profile) {
     return (
       <section className="rounded-xl border border-white/12 bg-[#050508] p-8 text-center">
-        <Compass className="mx-auto h-9 w-9 text-white/45" />
-        <h2 className="mt-3 text-lg font-semibold text-white">
+        <Compass className="mx-auto h-9 w-9 text-white/45" aria-hidden="true" />
+        <h1 className="mt-3 text-lg font-semibold text-white">
           Complete Onboarding First
-        </h2>
+        </h1>
         <p className="mx-auto mt-1 max-w-md text-sm text-white/60">
           Set your stage, pathway, skills, weekly availability, and budget to compute tailored career paths.
         </p>
@@ -67,15 +66,15 @@ export function RecommendationsPanel({
       <div className="flex flex-col gap-3 rounded-xl border border-white/12 bg-[#050508] p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-xl font-semibold text-white">
+            <h1 className="text-xl font-semibold text-white">
               Career Path Recommendations
-            </h2>
+            </h1>
             {recommendations && (
               <span className="rounded-xl border border-white/25 bg-[#071329] px-2.5 py-0.5 text-xs font-medium text-white/85">
                 {recommendations.provider === "agy-cli"
                   ? `Antigravity CLI (Local) · ${recommendations.model}`
                   : recommendations.provider === "demo"
-                    ? "Demo Mode Sample (Not Live AI)"
+                    ? "Curated guidance"
                     : `Live Gemini · ${recommendations.model}`}
               </span>
             )}
@@ -83,8 +82,14 @@ export function RecommendationsPanel({
           <p className="mt-1 text-sm text-white/65">
             {recommendations
               ? recommendations.studentSummary
-              : `Tailored for ${profile.stage} · ${profile.domain ?? "Engineering"} · ${profile.weeklyHours} hrs/wk · ${profile.budget}`}
+              : `Tailored for ${profile.stage} · ${resolveProfileDomain(profile.stage, profile.domain)} · ${profile.weeklyHours} hrs/wk · ${profile.budget}`}
           </p>
+          {recommendations?.optionalExplanation && (
+            <p className="mt-2 text-sm text-white/80">
+              <strong>Optional Antigravity explanation</strong>{" "}
+              {recommendations.optionalExplanation.text}
+            </p>
+          )}
         </div>
 
         <button
@@ -171,7 +176,7 @@ export function RecommendationsPanel({
                       <p className="mt-1 text-xs text-white/65">{rec.tagline}</p>
                     </div>
                     <span className="shrink-0 rounded-xl border border-white/25 bg-black/70 px-2.5 py-1 text-xs font-bold tabular-nums text-white">
-                      {rec.fitScore}% Fit
+                      {rec.fitScore}/100 guidance fit
                     </span>
                   </div>
 
@@ -208,6 +213,9 @@ export function RecommendationsPanel({
                       Prerequisites
                     </h4>
                     <ul className="mt-1.5 list-disc space-y-1 pl-4 text-xs text-white/75">
+                      {profile?.stage === "Class 10" && (
+                        <li><a className="underline" href="https://cbseacademic.nic.in/curriculum_2027.html">CBSE senior secondary curriculum</a></li>
+                      )}
                       {rec.prerequisites.map((p, i) => (
                         <li key={i}>{p}</li>
                       ))}
@@ -216,7 +224,7 @@ export function RecommendationsPanel({
 
                   <div>
                     <h4 className="text-[11px] font-semibold uppercase tracking-wider text-white/50">
-                      Gaps to Close
+                      Skills and trade-offs
                     </h4>
                     <ul className="mt-1.5 space-y-1 text-xs text-white/80">
                       {rec.gaps.map((g, i) => (

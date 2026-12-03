@@ -1,25 +1,21 @@
 # Career Ops
 
-Adaptive Career Intelligence, Approval-Gated Roadmaps, and Opportunity Radar for university students—built for PromptWars.
+A weekly career companion for students. Load the first-year Engineering preset to try the six-hour journey, or explore Class 10, Medicine, and Commerce.
 
-## Runtime Modes (No Gemini API Key Required)
+## Weekly loop
 
-Career Ops supports three transparent runtime modes reported via `GET /api/health`:
+1. **Discover** compares three curated paths using interests, current skills, time, and budget. The score is a guidance heuristic. Class 10 includes PCM, PCB, and Commerce subject combinations with official CBSE guidance.
+2. **Choose** creates a dated roadmap with sequenced prerequisites, fixed effort estimates, and milestone deliverables.
+3. **Act** starts on the dashboard with up to five one-hour sessions, explicit completion criteria, and a preparation resource. Roadmap contains the skill tree, skills evidence, projects, certifications, and coursework. Opportunities has Events and Jobs & Internships.
+4. **Check in** records task completion and previews updated dates for the hours and exam load you enter. Keep the accepted plan or approve the revision. Approval history and task progress stay in the version-one browser workspace alongside existing evidence.
 
-1. **Local Antigravity CLI (`local-agy`)** — Explicitly enabled locally with `CAREER_OPS_ENABLE_LOCAL_AGY=1` in `.env.local`, using your locally signed-in `agy` account (zero API key needed).
-   - **Fixed executable, no shell**: Launches `agy` directly via `spawn(..., { shell: false })` using an explicit/validated absolute binary path.
-   - **All agent tools, file access & commands disabled**: Runs inside an isolated temporary directory in `os.tmpdir()` with both `--settings` (`permissions.deny` for `command(*)`, `read_file(*)`, `write_file(*)`, `execute_url(*)`, `download_url(*)`, `mcp(*)`) and a `PreToolUse` `.*` deny hook blocking all tool calls (`search_web`, browser tools, subagents, MCP, file/command tools).
-   - **Untrusted input isolation & bounded schemas**: Student inputs are stripped of control characters, wrapped in `<untrusted_student_input>` tags, and validated with JSON Schema + Zod bounds.
-2. **Public Demo Mode (`demo`)** — Default when deployed publicly without local CLI or server API key. Keeps personal CLI credentials strictly on your machine and clearly labels all generated recommendations, roadmaps, and revisions as **Demo Mode (Curated Sample)**.
-3. **Optional Gemini API (`gemini-api`)** — Used only if `CAREER_OPS_ENABLE_LOCAL_AGY` is unset/disabled and `GEMINI_API_KEY` is provided.
+## Runtime modes
 
-## Core Student Journeys (Class 10 through Recent Grad · Engineering, Medicine & Commerce)
+- **Public Demo Mode** uses curated recommendations and deterministic scheduling immediately. Events and simulated evaluations are labeled.
+- **Local Antigravity CLI** can add a short, separately labeled explanation to the top recommendation. Set `CAREER_OPS_ENABLE_LOCAL_AGY=1` locally and use a signed-in `agy` installation. Schema validation and a three-second process deadline bound it. Failure returns the same curated result.
+- **Optional Gemini key** supports the existing opportunity grounding capability. Career ranking and schedules use the same deterministic rules.
 
-1. **Structured Onboarding (Starts at Class 10)**: Stage (`Class 10` through `Recent Grad`), explicit domain (`Exploring`, `Engineering`, `Medicine`, `Commerce`), target goal, interests, current skills/subjects, weekly hours, planning horizon, and budget—with 3 equally prominent 1st-year bachelor's demo presets (**Engineering**, **Medicine**, **Commerce**) and a **Class 10 Stream Explorer** across all three.
-2. **Career Recommendations (`/api/recommendations`)**: 3 domain-explicit tracks with fit scores, tailored reasons, prerequisites, and skill gaps. Medicine guidance focuses strictly on education, study systems, and research/career preparation with **no clinical advice**.
-3. **Actionable Roadmap & Browser-Local Persistence (`/api/roadmap`)**: Phased, budget-aligned milestones with deliverables and `localStorage` persistence (preserving existing saved profiles and progress).
-4. **Availability Revision & Explicit Approval Gate (`/api/roadmap/revise`)**: Adjusting weekly hours drafts a revision proposal for remaining milestones only; completed milestones remain locked verbatim until the student clicks **Approve & Apply Revision**.
-5. **Opportunity Radar**: Curated Official Sources across Engineering, Medicine, and Commerce (Hack Club, CS50x, Google STEP, GSoC, MLH Fellowship, Khan Academy Biology, OpenWHO, ICMR STS, NCFE, RBI Financial Education, NISM, ICAI, CFA Institute, MIT OCW Finance), clearly distinguishing **Official Eligibility** from **Preparation Guidance**.
+Disha's pinned source informed the boundaries between scoring, weekly planning, and optional AI. Career Ops keeps its own catalog, scheduling rules, student interface, and tests. [Disha benchmark commit](https://github.com/Amith-Codez/disha-career-gps/tree/e4ec8ce0568bd5a8a14290216b078e0ea1e5cc4f)
 
 ## Security & Abuse Protection
 
@@ -44,5 +40,19 @@ npm run dev
 
 ```bash
 npm test
+npx tsc --noEmit
 npm run build
 ```
+
+
+GitHub Actions runs these checks on branch pushes and pull requests.
+
+| Requirement | Regression evidence |
+| --- | --- |
+| Weekly cap, logged hours, and smaller plans | `weekly-plan.test.ts` ? fits at most five tasks, counts work already logged, and returns smaller plans |
+| Prerequisites and dates | `weekly-plan.test.ts` ? gates upcoming tasks on the previous milestone and assigns ordered dates |
+| Approval, decline, duplicate approval, and completed work | `weekly-plan.test.ts` ? declines cleanly and accepts a reduction only once while preserving work |
+| Legacy saved profiles | `career-ops.test.ts` ? preserves existing saved 2nd Year profiles lacking domain, milestones, and progress |
+| Approval and reload persistence | `career-ops.test.ts` ? completes a full 1st-year student journey with approval, persistence, and opportunities |
+| CLI timeout fallback | `weekly-plan.test.ts` ? falls back to the same curated recommendations when local agy times out |
+| Path and opportunity coverage | `career-ops.test.ts` ? Class 10 exploration, distinct Medicine and Commerce routes, and the full Engineering journey |

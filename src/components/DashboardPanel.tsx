@@ -8,11 +8,11 @@ import {
   Trash2,
 } from "lucide-react";
 import {
-  computeNextAction,
   computeRoadmapProgress,
   type PersistedWorkspaceState,
   type WorkspaceTab,
 } from "@/lib/career-ops";
+import { FOCUS_RING, resolveProfileDomain } from "@/lib/domain-config";
 import {
   buildActivitySeries,
   computeCourseworkSummary,
@@ -28,9 +28,6 @@ interface DashboardPanelProps {
   onClearStarterDemoActivity: () => void;
   onGoOnboarding: () => void;
 }
-
-const FOCUS_RING =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-black";
 
 function MonochromeRing({
   percent,
@@ -97,10 +94,10 @@ export function DashboardPanel({
   if (!state.profile) {
     return (
       <section className="rounded-xl border border-white/12 bg-[#050508] p-8 text-center">
-        <BarChart3 className="mx-auto h-9 w-9 text-white/45" />
-        <h2 className="mt-3 text-lg font-semibold text-white">
+        <BarChart3 className="mx-auto h-9 w-9 text-white/45" aria-hidden="true" />
+        <h1 className="mt-3 text-lg font-semibold text-white">
           Complete Onboarding to Unlock Your Dashboard
-        </h2>
+        </h1>
         <p className="mx-auto mt-1 max-w-md text-sm text-white/60">
           Start at Class 10 or pick a 1st-Year Engineering, Medicine, or Commerce preset to track progress, skills, projects, and coursework.
         </p>
@@ -135,7 +132,6 @@ export function DashboardPanel({
   const yTicks = [0, Math.round(maxEvents / 2), maxEvents];
   const hasStarterDemo = state.activityLog.some((e) => e.isStarterDemo);
   const hasRealActivity = state.activityLog.some((e) => !e.isStarterDemo);
-  const nextAction = computeNextAction(state);
 
   // Wide SVG chart geometry
   const chartW = 680;
@@ -175,43 +171,17 @@ export function DashboardPanel({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-xs font-medium text-white/55">Welcome back,</p>
-          <h2 className="mt-0.5 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+          <h1 className="mt-0.5 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
             {displayName}
-          </h2>
+          </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-xs">
           <span className="rounded-xl border border-white/15 bg-[#071329] px-3 py-1 font-medium text-white/85">
-            {state.profile.stage} · {state.profile.domain ?? "Engineering"}
+            {state.profile.stage} · {resolveProfileDomain(state.profile.stage, state.profile.domain)}
           </span>
           <span className="rounded-xl border border-white/12 bg-[#050508] px-3 py-1 tabular-nums text-white/70">
             {state.profile.weeklyHours} hrs/wk · {state.profile.budget}
           </span>
-        </div>
-      </div>
-
-      {/* Focal Next Action Hero (Off-axis black-to-dark-blue gradient) */}
-      <div className="co-focal-panel rounded-xl border border-white/20 p-5 sm:p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1.5">
-            <span className="inline-block text-xs font-semibold uppercase tracking-wider text-white/65">
-              Next Action · {nextAction.badge}
-            </span>
-            <h3 className="text-xl font-semibold tracking-tight text-white sm:text-2xl">
-              {nextAction.title}
-            </h3>
-            <p className="max-w-2xl text-sm text-white/70">
-              {nextAction.detail}
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => onNavigateTab(nextAction.targetTab)}
-            className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-white/40 bg-black/40 px-5 py-2.5 text-sm font-semibold text-white transition duration-200 hover:border-white hover:bg-[#0C2042] ${FOCUS_RING}`}
-          >
-            {nextAction.ctaLabel}
-            <ArrowRight className="h-4 w-4" />
-          </button>
         </div>
       </div>
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   AlertCircle,
   Check,
@@ -10,11 +10,13 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import {
-  GITHUB_REPO_URL_REGEX,
+  FOCUS_RING,
+  parseGitHubRepoUrl,
+  resolveProfileDomain,
   type ProjectSubmission,
   type RoadmapPlan,
   type StudentProfile,
-} from "@/lib/schemas";
+} from "@/lib/domain-config";
 
 interface ProjectsTabProps {
   profile: StudentProfile;
@@ -22,9 +24,6 @@ interface ProjectsTabProps {
   projects: ProjectSubmission[];
   onProjectEvaluated: (submission: ProjectSubmission) => void;
 }
-
-const FOCUS_RING =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#050508]";
 
 export function ProjectsTab({
   profile,
@@ -40,6 +39,8 @@ export function ProjectsTab({
   const [summary, setSummary] = useState("");
   const [isEvaluating, setIsEvaluating] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const inFlightRef = useRef(false);
+  const lastSubmissionKeyRef = useRef<string | null>(null);
 
   if (!roadmap || milestones.length === 0) {
     return (
@@ -54,22 +55,33 @@ export function ProjectsTab({
 
   const handleEvaluate = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (inFlightRef.current) return;
     setErrorMsg(null);
 
-    const trimmedUrl = repoUrl.trim();
-    if (!GITHUB_REPO_URL_REGEX.test(trimmedUrl)) {
+    const normalizedUrl = repoUrl.trim().replace(/\/+$/, "");
+    const trimmedSummary = summary.trim();
+    if (!parseGitHubRepoUrl(normalizedUrl)) {
       setErrorMsg(
         "Enter a valid public GitHub repository URL like https://github.com/owner/repo. Link input alone never earns completion."
       );
       return;
     }
-    if (summary.trim().length < 10) {
+    if (trimmedSummary.length < 10) {
       setErrorMsg(
         "Write a brief deliverable summary (at least 10 characters) describing what you built and tested."
       );
       return;
     }
 
+    const submissionKey = `${selectedMilestone.id}|${normalizedUrl}|${trimmedSummary}`;
+    if (lastSubmissionKeyRef.current === submissionKey) {
+      setErrorMsg(
+        "This exact milestone, repository URL, and summary was just evaluated."
+      );
+      return;
+    }
+
+    inFlightRef.current = true;
     setIsEvaluating(true);
     try {
       const res = await fetch("/api/projects/evaluate", {
@@ -79,9 +91,9 @@ export function ProjectsTab({
           milestoneId: selectedMilestone.id,
           milestoneTitle: selectedMilestone.title,
           milestoneDeliverable: selectedMilestone.deliverable,
-          domain: profile.domain ?? "Engineering",
-          repoUrl: trimmedUrl,
-          summary: summary.trim(),
+          domain: resolveProfileDomain(profile.stage, profile.domain),
+          repoUrl: normalizedUrl,
+          summary: trimmedSummary,
         }),
       });
       const data = await res.json();
@@ -89,12 +101,14 @@ export function ProjectsTab({
         setErrorMsg(data?.error || "Could not evaluate project submission.");
         return;
       }
+      lastSubmissionKeyRef.current = submissionKey;
       onProjectEvaluated(data as ProjectSubmission);
       setRepoUrl("");
       setSummary("");
     } catch {
       setErrorMsg("Network error while evaluating GitHub repository.");
     } finally {
+      inFlightRef.current = false;
       setIsEvaluating(false);
     }
   };
