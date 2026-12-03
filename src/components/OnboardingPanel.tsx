@@ -101,23 +101,42 @@ export function OnboardingPanel({ initialProfile, isGenerating, onSaveAndAnalyze
   };
 
   return (
-    <section className={`co-enter mx-auto w-full max-w-3xl ${step === "entry" ? "py-[clamp(2rem,9svh,7rem)]" : "py-3 sm:py-4"}`}>
+    <section className={`co-enter mx-auto w-full ${step === "entry" ? "max-w-5xl py-8 md:py-20" : "max-w-3xl py-3 sm:py-4"}`}>
       {step !== "entry" && (
         <div className="mb-4 flex min-h-10 items-center justify-between gap-3">
           <button type="button" className="co-quiet px-0!" onClick={() => go(back)}><ArrowLeft size={16} /> Back</button>
           {stepNumber && <p className="text-sm text-white/65">Step {stepNumber} of 3</p>}
         </div>
       )}
-      <div className={step === "entry" ? "co-focal-panel rounded-3xl px-6 py-9 sm:px-12 sm:py-14" : ""}>
-        <h1 ref={heading} tabIndex={-1} className={`outline-none ${step === "entry" ? "max-w-2xl text-[clamp(2.65rem,7vw,5.5rem)] leading-[0.96] font-semibold tracking-[-0.065em]" : "text-[clamp(2rem,4.25vw,3.125rem)] leading-none font-semibold tracking-[-0.05em]"}`}>{title}</h1>
+      <div className={step === "entry" ? "co-entry-sheet" : ""}>
+        <div>
+        <h1 ref={heading} tabIndex={-1} className={`outline-none ${step === "entry" ? "max-w-lg text-[clamp(2.5rem,5vw,4.25rem)] leading-[1.06] font-medium tracking-[-0.03em]" : "co-heading"}`}>{title}</h1>
         {step === "entry" && (
           <>
-            <p className="mt-5 max-w-md text-base leading-relaxed text-white/75 sm:text-lg">Explore a career direction and build a weekly plan around the time you have.</p>
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              <button className="co-primary" onClick={() => go("stage")}>Start my plan <ArrowRight size={17} /></button>
+            <p className="mt-4 max-w-sm text-base leading-relaxed text-white/75 sm:text-lg">Choose a career direction and see what fits into your study week.</p>
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              <button className="co-primary" onClick={() => go("stage")}>Start my plan <ArrowRight size={16} strokeWidth={1.5} /></button>
               <button className="co-quiet" onClick={() => go("samples")}>Try a sample plan</button>
             </div>
           </>
+        )}
+        </div>
+        {step === "entry" && (
+          <figure className="rounded-xl border border-white/10 bg-[#111112] p-4 sm:p-5">
+            <figcaption className="flex justify-between gap-2 text-sm">
+              <span className="font-medium">Sample study week</span><span className="text-white/65 tabular-nums">6h budget</span>
+            </figcaption>
+            <div className="co-week-scale" aria-hidden="true"><span>0h</span><span>6h</span></div>
+            <div className="co-week-track" role="img" aria-label="Five one-hour tasks and one open hour">
+              {[1, 2, 3, 4, 5].map((hour) => <span key={hour} aria-hidden="true" className="co-week-slot co-week-slot-task flex-1" data-next={hour === 1}>{hour}</span>)}
+              <span aria-hidden="true" className="co-week-slot co-week-slot-open flex-1" />
+            </div>
+            <ol className="mt-3 divide-y divide-white/10 text-sm text-white/75">
+              <li className="py-2">1 · Create a Python workspace</li>
+              <li className="py-2">2 · Run a data validation test</li>
+            </ol>
+            <p className="mt-2 text-xs text-white/65">5h planned · 1h open</p>
+          </figure>
         )}
       </div>
       {step === "stage" && (

@@ -96,8 +96,9 @@ export function OpportunityRadarPanel({
             {jobs.map((item) => {
               const live = groundedUpdates[item.id];
               return <li key={item.id} className="grid gap-2 py-4 sm:grid-cols-[1fr_auto]">
-                <div><p className="text-xs font-medium text-white/75">{item.eligibilityBadge} · {item.organization}</p>
-                  <h2 className="mt-1 text-xl font-semibold tracking-tight">{item.title}</h2>
+                <div><p className="text-xs font-medium text-white/65">{item.organization} · {item.category}</p>
+                  <h2 className="mt-1 text-lg font-medium">{item.title}</h2>
+                  <p className="mt-1 text-sm text-white/85">{item.eligibilityBadge}</p>
                   <p className="mt-2 text-sm text-white/85"><strong>Prepare</strong> · {item.preparationGuidance.replace(/^Preparation(?: \([^)]*\))?:\s*/i, "")}</p>
                   <p className="mt-1 text-sm text-white/70"><strong>Eligibility</strong> · {item.officialEligibilityRule.replace(/^Official eligibility:\s*/i, "")}</p>
                   <p className="mt-1 text-xs text-white/65">{live ? live.verifiedDeadlineText : item.deadlineStatus}</p>

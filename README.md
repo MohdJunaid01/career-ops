@@ -2,6 +2,8 @@
 
 A weekly career companion for students. Load the first-year Engineering preset to try the six-hour journey, or explore Class 10, Medicine, and Commerce.
 
+The study-planner interface was refined using [Unslop by Damir Sokolovsky](https://github.com/heydamir/unslop/tree/main/skills/unslop), licensed under CC BY 4.0.
+
 ## Weekly loop
 
 1. **Discover** compares three curated paths using interests, current skills, time, and budget. The score is a guidance heuristic. Class 10 includes PCM, PCB, and Commerce subject combinations with official CBSE guidance.

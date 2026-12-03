@@ -327,20 +327,20 @@ export function SkillTreeOverview({
       {/* Left: Branching Prerequisite Node Tree */}
       <div className="min-w-0 border-t border-white/15 pt-3 lg:col-span-6">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
-          <div className="text-xs font-semibold uppercase tracking-wider text-white/65">
-            {domain} Prerequisite Graph
+          <div className="text-sm font-medium text-white/75">
+            {domain} dependencies
           </div>
-          <div className="flex flex-wrap gap-2 text-[10px] font-semibold">
-            <span className="inline-flex items-center gap-1 rounded-xl border border-white bg-white px-2 py-0.5 text-black">
-              <Check className="h-3 w-3" />
+          <div className="hidden flex-wrap gap-3 text-xs text-white/70 md:flex">
+            <span className="inline-flex items-center gap-1">
+              <Check size={16} strokeWidth={1.5} />
               Completed
             </span>
-            <span className="inline-flex items-center gap-1 rounded-xl border border-white/40 bg-[#0C2042] px-2 py-0.5 text-white">
-              <Unlock className="h-3 w-3" />
+            <span className="inline-flex items-center gap-1">
+              <Unlock size={16} strokeWidth={1.5} />
               Unlocked
             </span>
-            <span className="inline-flex items-center gap-1 rounded-xl border border-dashed border-white/30 bg-black px-2 py-0.5 text-white/65">
-              <Lock className="h-3 w-3" />
+            <span className="inline-flex items-center gap-1">
+              <Lock size={16} strokeWidth={1.5} />
               Locked
             </span>
           </div>

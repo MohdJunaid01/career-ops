@@ -39,9 +39,26 @@ export function RecommendationsPanel({
       )}
       {recommendations && (
         <>
+          <table className="mb-5 w-full table-fixed text-left text-sm md:hidden">
+            <caption className="mb-2 text-left text-white/70">All paths have free learning resources</caption>
+            <thead className="border-b border-white/15 text-xs text-white/70"><tr>
+              <th scope="col" className="py-2 font-medium">Path</th>
+              <th scope="col" className="w-14 text-right font-medium">Weeks</th>
+              <th scope="col" className="w-12 text-right font-medium">Fit</th>
+            </tr></thead>
+            <tbody className="divide-y divide-white/10">
+              {recommendations.recommendations.map((rec) => (
+                <tr key={rec.id}>
+                  <th scope="row" className="py-2 pr-2 font-normal"><a className="underline decoration-white/35 underline-offset-4" href={`#path-${rec.id}`}>{rec.title}</a></th>
+                  <td className="text-right tabular-nums">{rec.estimatedWeeksToReady}</td>
+                  <td className="text-right tabular-nums">{rec.fitScore}/100</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
           <div className="grid gap-x-6 gap-y-5 md:grid-cols-3">
             {recommendations.recommendations.map((rec) => (
-              <article key={rec.id} className="grid min-w-0 content-start gap-3 border-t border-white/20 pt-3 md:row-span-6 md:grid-rows-subgrid">
+              <article key={rec.id} id={`path-${rec.id}`} className="grid min-w-0 content-start gap-3 border-t border-white/10 pt-3 md:row-span-6 md:grid-rows-subgrid">
                 <header>
                   <p className="text-sm font-medium text-white/75">{rec.fitScore}/100 fit{selectedPathId === rec.id ? " · Current path" : ""}</p>
                   <h2 className="mt-1 text-xl font-semibold leading-tight tracking-tight">{rec.title}</h2>
@@ -54,7 +71,7 @@ export function RecommendationsPanel({
                   <h3 className="text-sm font-semibold">Why it fits</h3>
                   <p className="mt-1 text-sm text-white/75">{rec.reasons[0]}</p>
                 </div>
-                <dl className="grid grid-cols-2 gap-3 border-t border-white/12 pt-2 text-sm">
+                <dl className="hidden grid-cols-2 gap-3 border-t border-white/10 pt-2 text-sm md:grid">
                   <div><dt className="font-semibold">Time</dt><dd className="mt-1 text-white/75">About {rec.estimatedWeeksToReady} weeks</dd></div>
                   <div><dt className="font-semibold">Cost</dt><dd className="mt-1 text-white/75">Free learning resources available</dd></div>
                 </dl>
