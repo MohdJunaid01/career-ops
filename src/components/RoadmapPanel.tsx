@@ -152,11 +152,11 @@ export function RoadmapPanel({
   };
 
   return (
-    <section className="space-y-6">
+    <section className="co-enter space-y-4">
       {/* Page Header */}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+          <h1 className="co-heading">
             Your Roadmap
           </h1>
           <p className="mt-1 text-sm text-white/60">
@@ -166,27 +166,13 @@ export function RoadmapPanel({
           </p>
         </div>
 
-        {roadmap && (
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="rounded-xl border border-white/25 bg-[#071329] px-3 py-1 font-medium text-white">
-              {roadmap.provider === "agy-cli"
-                ? "Antigravity CLI (Local)"
-                : roadmap.provider === "demo"
-                  ? "Demo Sample"
-                  : "Gemini API"}
-            </span>
-            <span className="rounded-xl border border-white/15 bg-[#050508] px-3 py-1 tabular-nums text-white/80">
-              {progress.percentComplete}% complete
-            </span>
-          </div>
-        )}
       </div>
 
       {/* Shared Five Tabs Above Content */}
       <div
         role="tablist"
         aria-label="Roadmap Views"
-        className="flex flex-wrap gap-1.5 rounded-xl border border-white/15 bg-[#050508] p-1.5"
+        className="flex flex-wrap gap-x-3 border-b border-white/15"
       >
         {SUBTABS.map((tab, idx) => {
           const active = activeSubtab === tab.id;
@@ -204,10 +190,10 @@ export function RoadmapPanel({
               tabIndex={active ? 0 : -1}
               onClick={() => onSubtabChange(tab.id)}
               onKeyDown={(e) => handleTabKeyDown(e, idx)}
-              className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition duration-200 sm:px-4 sm:py-2 ${FOCUS_RING} ${
+              className={`min-h-10 border-b-2 px-1 text-sm font-semibold transition-colors duration-200 ${FOCUS_RING} ${
                 active
-                  ? "border border-white/35 bg-[#0C2042] text-white"
-                  : "border border-transparent text-white/65 hover:bg-white/5 hover:text-white"
+                  ? "border-white text-white"
+                  : "border-transparent text-white/65 hover:text-white"
               }`}
             >
               {tab.label}

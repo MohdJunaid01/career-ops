@@ -93,7 +93,7 @@ export function CertificationsTab({
 
   return (
     <div className="space-y-6">
-      <div className="co-surface-panel rounded-xl border border-white/12 p-5 sm:p-6">
+      <div className="border-t border-white/15 pt-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="text-base font-semibold text-white">
@@ -180,7 +180,7 @@ export function CertificationsTab({
         </div>
 
         {/* Local Attachment Dropbar */}
-        <div className="mt-5 rounded-xl border border-white/15 bg-black/70 p-4">
+        <div className="mt-5 border-t border-white/15 pt-4">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <div className="text-xs font-semibold text-white">

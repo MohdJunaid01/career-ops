@@ -2,19 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import {
-  Briefcase,
-  Calendar,
-  Compass,
-  GitBranch,
-  HardDrive,
-  Home,
-  Menu,
-  RotateCcw,
-  Sparkles,
-  UserCheck,
-  X,
-} from "lucide-react";
+import { Briefcase, Compass, GitBranch, House, Settings } from "lucide-react";
 import {
   FOCUS_RING,
   getProfileAnalysisKey,
@@ -34,7 +22,6 @@ import {
 import {
   decideRevision,
   clearWorkspaceState,
-  computeRoadmapProgress,
   createEmptyWorkspaceState,
   loadWorkspaceState,
   saveWorkspaceState,
@@ -43,7 +30,7 @@ import {
   type WorkspaceTab,
 } from "@/lib/workspace-state";
 import { getWeeklyTasks, proposeWeeklyRevision, studyWeek } from "@/lib/weekly-plan";
-import { WeeklyPanel } from "./WeeklyPanel";
+const WeeklyPanel = dynamic(() => import("./WeeklyPanel").then((m) => m.WeeklyPanel));
 import { OnboardingPanel } from "./OnboardingPanel";
 import type { OpportunitiesView } from "./OpportunityRadarPanel";
 import type { RoadmapSubtab } from "./RoadmapPanel";
@@ -104,7 +91,7 @@ export function CareerOpsWorkspace() {
   const [linkedMilestoneId, setLinkedMilestoneId] = useState<string>();
   const [opportunitiesView, setOpportunitiesView] =
     useState<OpportunitiesView>("jobs");
-  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
   const [health, setHealth] = useState<HealthStatus | null>(null);
   const [explanationRequest, setExplanationRequest] = useState<{
     recommendations: RecommendationsResponse;
@@ -127,8 +114,8 @@ export function CareerOpsWorkspace() {
   const recsSeqRef = useRef(0);
   const roadmapInFlightRef = useRef(false);
   const groundingInFlightRef = useRef(false);
-  const mobileMenuBtnRef = useRef<HTMLButtonElement | null>(null);
-  const wasDrawerOpenRef = useRef(false);
+  const mainContentRef = useRef<HTMLElement>(null);
+  const previousTabRef = useRef<WorkspaceTab>("onboarding");
 
   useEffect(() => {
     const loaded = loadWorkspaceState();
@@ -137,7 +124,7 @@ export function CareerOpsWorkspace() {
       recsKeyRef.current = getProfileAnalysisKey(loaded.profile);
     }
     if (loaded.profile) {
-      setActiveTab("dashboard");
+      setActiveTab(loaded.roadmap ? "dashboard" : "recommendations");
     }
     didHydrateRef.current = true;
     setHydrated(true);
@@ -177,20 +164,11 @@ export function CareerOpsWorkspace() {
   }, [hydrated, state]);
 
   useEffect(() => {
-    if (!mobileDrawerOpen) {
-      if (wasDrawerOpenRef.current) {
-        wasDrawerOpenRef.current = false;
-        mobileMenuBtnRef.current?.focus();
-      }
-      return;
-    }
-    wasDrawerOpenRef.current = true;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMobileDrawerOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [mobileDrawerOpen]);
+    if (previousTabRef.current === activeTab) return;
+    previousTabRef.current = activeTab;
+    window.scrollTo(0, 0);
+    mainContentRef.current?.focus({ preventScroll: true });
+  }, [activeTab]);
 
   const navigateToTab = (tab: WorkspaceTab) => {
     if (tab === "events") {
@@ -202,7 +180,6 @@ export function CareerOpsWorkspace() {
     } else {
       setActiveTab(tab);
     }
-    setMobileDrawerOpen(false);
   };
 
   const fetchRecommendations = async (
@@ -318,8 +295,7 @@ export function CareerOpsWorkspace() {
           }
         : {}),
     }));
-    setActiveTab("dashboard");
-    setMobileDrawerOpen(false);
+    setActiveTab(state.roadmap && !contextChanged ? "dashboard" : "recommendations");
 
     if (!analysisUnchanged) {
       await fetchRecommendations(profile, false, true);
@@ -328,6 +304,10 @@ export function CareerOpsWorkspace() {
 
   const handleSelectPath = async (selectedPath: CareerRecommendation) => {
     if (!state.profile || roadmapInFlightRef.current) return;
+    if (state.roadmap?.pathId === selectedPath.id) {
+      navigateToTab("dashboard");
+      return;
+    }
     roadmapInFlightRef.current = true;
     setGeneratingPathId(selectedPath.id);
     setRecsError(null);
@@ -504,27 +484,6 @@ export function CareerOpsWorkspace() {
     }));
   };
 
-  const handleLoadStarterDemoActivity = async () => {
-    const { createStarterDemoActivity } = await import("@/lib/workspace-extras");
-    setState((prev) => {
-      const domain = prev.profile
-        ? resolveProfileDomain(prev.profile.stage, prev.profile.domain)
-        : "Engineering";
-      const realOnly = prev.activityLog.filter((e) => !e.isStarterDemo);
-      return {
-        ...prev,
-        activityLog: [...realOnly, ...createStarterDemoActivity(domain)],
-      };
-    });
-  };
-
-  const handleClearStarterDemoActivity = () => {
-    setState((prev) => ({
-      ...prev,
-      activityLog: prev.activityLog.filter((e) => !e.isStarterDemo),
-    }));
-  };
-
   const handleCheckLiveDeadlines = async (opportunityIds: string[]) => {
     if (!state.profile || opportunityIds.length === 0 || groundingInFlightRef.current) {
       return;
@@ -592,245 +551,57 @@ export function CareerOpsWorkspace() {
     setRecsError(null);
     setGroundedUpdates({});
     setLiveStatusNote(null);
+    setShowSettings(false);
     setActiveTab("onboarding");
-    setMobileDrawerOpen(false);
   };
 
-  const progress = computeRoadmapProgress(state.roadmap);
-
-  const navItems: Array<{
-    id: WorkspaceTab;
-    label: string;
-    icon: React.ComponentType<{ className?: string }>;
-    badge?: string;
-  }> = [
-    {
-      id: "dashboard",
-      label: "Dashboard",
-      icon: Home,
-      badge: state.roadmap ? `${progress.percentComplete}%` : undefined,
-    },
-    {
-      id: "onboarding",
-      label: "Onboarding",
-      icon: UserCheck,
-      badge: state.profile ? state.profile.stage : undefined,
-    },
-    {
-      id: "recommendations",
-      label: "Career Paths",
-      icon: Compass,
-      badge: isGeneratingRecs
-        ? "..."
-        : state.recommendations
-          ? `${state.recommendations.recommendations.length}`
-          : undefined,
-    },
-    {
-      id: "roadmap",
-      label: "Roadmap",
-      icon: GitBranch,
-      badge: state.roadmap
-        ? `${progress.completedMilestones}/${progress.totalMilestones}`
-        : undefined,
-    },
-    {
-      id: "events",
-      label: "Events",
-      icon: Calendar,
-      badge: "Sample",
-    },
-    {
-      id: "radar",
-      label: "Opportunities",
-      icon: Briefcase,
-      badge: state.profile ? "Official" : undefined,
-    },
-  ];
-
   const isOpportunitiesTab = activeTab === "events" || activeTab === "radar";
-
-  const runtimeLabel =
-    health === null
-      ? "Checking runtime..."
-      : health.mode === "local-agy"
-        ? health.aiAvailable
-          ? "Antigravity CLI (Local)"
-          : "Local CLI Unavailable"
-        : health.mode === "gemini-api"
-          ? `Gemini API (${health.model})`
-          : "Public Demo Mode";
-
-  const sidebarBody = (
-    <div className="flex h-full flex-col justify-between p-4">
-      <div className="space-y-6">
-        <div className="flex items-center justify-between px-2 pt-1">
-          <button
-            type="button"
-            onClick={() => navigateToTab(state.profile ? "dashboard" : "onboarding")}
-            className={`text-left ${FOCUS_RING} rounded-xl`}
-          >
-            <div className="text-xl font-bold leading-none tracking-tight text-white">
-              Career
-            </div>
-            <div className="text-xl font-bold leading-none tracking-tight text-white/85">
-              Ops
-            </div>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setMobileDrawerOpen(false)}
-            aria-label="Close navigation menu"
-            className={`rounded-xl border border-white/15 p-1.5 text-white lg:hidden ${FOCUS_RING}`}
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-
-        <nav aria-label="Career Ops Workflow" className="space-y-1">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                aria-current={active ? "page" : undefined}
-                onClick={() => navigateToTab(item.id)}
-                className={`flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-left text-sm font-medium transition duration-200 ${FOCUS_RING} ${
-                  active
-                    ? "border-white/30 bg-[#0C2042] text-white"
-                    : "border-transparent text-white/65 hover:border-white/15 hover:bg-white/5 hover:text-white"
-                }`}
-              >
-                <span className="flex items-center gap-2.5 truncate">
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span className="truncate">{item.label}</span>
-                </span>
-                {item.badge && (
-                  <span
-                    className={`ml-2 shrink-0 rounded-xl border px-1.5 py-0.5 text-[10px] font-semibold ${
-                      active
-                        ? "border-white/35 bg-black/50 text-white"
-                        : "border-white/12 bg-black/40 text-white/55"
-                    }`}
-                  >
-                    {item.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
-      </div>
-
-      <div className="space-y-2.5 border-t border-white/10 pt-4 text-xs">
-        <div className="rounded-xl border border-white/12 bg-[#050508] p-3">
-          <div className="flex items-center gap-1.5 font-semibold text-white">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="truncate">{runtimeLabel}</span>
-          </div>
-          <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-white/55">
-            <HardDrive className="h-3 w-3 shrink-0" aria-hidden="true" />
-            <span className="truncate">
-              {hydrated && state.profile
-                ? `${resolveProfileDomain(state.profile.stage, state.profile.domain)} · ${state.profile.weeklyHours}h/wk`
-                : "Browser-local persistence"}
-            </span>
-          </div>
-        </div>
-
-        {hydrated && state.profile && (
-          <button
-            type="button"
-            onClick={handleResetWorkspace}
-            className={`inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-black px-3 py-2 text-xs font-medium text-white/75 transition duration-200 hover:border-white/40 hover:text-white ${FOCUS_RING}`}
-          >
-            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-            Reset Workspace
-          </button>
-        )}
-      </div>
-    </div>
-  );
+  const nav = [
+    { id: "dashboard", label: "This Week", icon: House },
+    { id: "roadmap", label: "Roadmap", icon: GitBranch },
+    { id: "radar", label: "Opportunities", icon: Briefcase },
+    { id: "recommendations", label: "Career Paths", icon: Compass },
+  ] as const;
+  const runtimeLabel = health?.mode === "local-agy" ? "Local Antigravity"
+    : health?.mode === "gemini-api" ? "Gemini API" : health ? "Public Demo Mode" : "Checking runtime";
 
   return (
-    <div className="min-h-screen bg-[#000000] text-white lg:flex">
-      <a
-        href="#main-content"
-        className={`sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:border focus:border-white focus:bg-[#0C2042] focus:px-4 focus:py-2 focus:text-xs focus:font-semibold focus:text-white ${FOCUS_RING}`}
-      >
-        Skip to main content
-      </a>
-
-      {/* Desktop Shared Sidebar */}
-      <aside className="hidden w-60 shrink-0 border-r border-white/12 bg-[#050508] lg:sticky lg:top-0 lg:block lg:h-screen">
-        {sidebarBody}
-      </aside>
-
-      {/* Mobile Top Bar + Slide-Over Drawer */}
-      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-white/12 bg-[#050508]/95 px-4 py-3 backdrop-blur lg:hidden">
-        <button
-          type="button"
-          onClick={() => navigateToTab(state.profile ? "dashboard" : "onboarding")}
-          className={`flex items-center gap-2 rounded-xl text-sm font-bold text-white ${FOCUS_RING}`}
-        >
-          Career Ops
-        </button>
-
-        <div className="flex items-center gap-2">
-          <span className="rounded-xl border border-white/15 bg-[#071329] px-2.5 py-1 text-[11px] font-medium text-white/85">
-            {runtimeLabel}
-          </span>
-          <button
-            ref={mobileMenuBtnRef}
-            type="button"
-            onClick={() => setMobileDrawerOpen(true)}
-            aria-label="Open navigation menu"
-            aria-expanded={mobileDrawerOpen}
-            aria-controls="mobile-nav-drawer"
-            className={`rounded-xl border border-white/20 bg-black p-2 text-white ${FOCUS_RING}`}
-          >
-            <Menu className="h-4 w-4" aria-hidden="true" />
-          </button>
+    <div className="min-h-screen bg-black text-white">
+      <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:bg-black focus:p-3">Skip to main content</a>
+      <header className="border-b border-white/12">
+        <div className="mx-auto flex min-h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-8">
+          {state.profile ? <button type="button" className="font-semibold tracking-tight" onClick={() => navigateToTab(state.roadmap ? "dashboard" : "recommendations")}>Career Ops</button>
+            : <span className="font-semibold tracking-tight">Career Ops</span>}
+          {state.profile && (
+            <nav aria-label="Workspace" className="fixed inset-x-0 bottom-0 z-20 flex justify-around border-t border-white/15 bg-black/95 px-1 pb-[env(safe-area-inset-bottom)] sm:static sm:gap-2 sm:border-0 sm:bg-transparent sm:p-0">
+              {nav.filter(({ id }) => id !== "dashboard" && id !== "roadmap" || state.roadmap).map(({ id, icon: Icon, label }) => {
+                const active = activeTab === id || id === "radar" && isOpportunitiesTab;
+                return <button key={id} type="button" aria-current={active ? "page" : undefined}
+                  onClick={() => navigateToTab(id)} className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-md px-1.5 text-[11px] transition-colors duration-200 sm:flex-row sm:gap-2 sm:px-3 sm:text-sm ${active ? "bg-[#071329] text-white" : "text-white/65 hover:text-white"}`}>
+                  <Icon size={16} aria-hidden="true" /><span>{label}</span>
+                </button>;
+              })}
+            </nav>
+          )}
+          <button type="button" className="co-quiet px-2!" aria-label="Settings and help" aria-expanded={showSettings} onClick={() => setShowSettings(!showSettings)}><Settings size={18} /></button>
         </div>
       </header>
-
-      {mobileDrawerOpen && (
-        <div
-          id="mobile-nav-drawer"
-          className="fixed inset-0 z-40 flex lg:hidden"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Mobile Navigation"
-        >
-          <div
-            className="fixed inset-0 bg-black/80"
-            onClick={() => setMobileDrawerOpen(false)}
-          />
-          <div className="relative z-50 h-full w-64 border-r border-white/15 bg-[#050508]">
-            {sidebarBody}
-          </div>
-        </div>
+      {showSettings && (
+        <section aria-label="Settings" className="co-enter mx-auto max-w-6xl border-b border-white/15 px-4 py-4 sm:px-8">
+          <h2 className="font-semibold">Settings and help</h2>
+          <p className="mt-1 text-sm text-white/75">{runtimeLabel}. Student plans and drafts are saved in this browser.</p>
+          {health?.mode === "demo" && <p className="mt-1 text-sm text-white/65">Public demo uses curated guidance, sample events and simulated rubric checks.</p>}
+          {state.profile && <div className="mt-2 flex gap-2">
+            <button type="button" className="co-quiet" onClick={() => { setShowSettings(false); navigateToTab("onboarding"); }}>Edit student profile</button>
+            <button type="button" className="co-quiet" onClick={handleResetWorkspace}>Reset workspace</button>
+          </div>}
+        </section>
       )}
-
-      {/* Main Content Area */}
-      <div className="min-w-0 flex-1">
-        <main
-          id="main-content"
-          tabIndex={-1}
-          className="mx-auto max-w-6xl space-y-6 px-4 py-5 focus:outline-none sm:px-8 sm:py-7"
-        >
-          {health?.mode === "demo" && (
-            <div
-              role="status"
-              className="rounded-xl border border-dashed border-white/25 bg-[#071329]/55 px-4 py-2.5 text-xs text-white/80"
-            >
-              <strong className="text-white">Public Demo Mode:</strong> Hosted deployments keep personal Antigravity CLI credentials local. Recommendations, roadmaps, revisions, simulated rubric checks, and sample events are clearly labeled.
-            </div>
+      <div className="min-w-0">
+        <main ref={mainContentRef} id="main-content" tabIndex={-1} className="mx-auto max-w-6xl space-y-6 px-4 pb-24 pt-5 outline-none sm:px-8 sm:pb-10 sm:pt-7">
+          {state.profile?.name.includes("(Demo") && activeTab !== "onboarding" && (
+            <p className="text-xs font-medium text-white/65">Sample plan · {state.profile.name.split(" (")[0]}</p>
           )}
-
           {activeTab === "onboarding" && (
             <OnboardingPanel
               key={state.profile ? "has-profile" : "empty-profile"}
@@ -865,31 +636,10 @@ export function CareerOpsWorkspace() {
             />
           )}
 
-          {activeTab === "dashboard" && state.profile && !state.roadmap && (
-            <section className="co-focal-panel rounded-xl border border-white/20 p-5 sm:p-7">
-              <h1 className="text-2xl font-semibold text-white">Choose a career path</h1>
-              {isGeneratingRecs && <p role="status" className="mt-2 text-white/80">Comparing three paths?</p>}
-              {recsError && <p role="alert" className="mt-2 text-white">{recsError}</p>}
-              {state.recommendations && (
-                <h2 className="mt-3 text-lg text-white">
-                  Choose a recommended path (top match: {state.recommendations.recommendations[0]?.title})
-                </h2>
-              )}
-              <button type="button" className="mt-4 min-h-11 rounded bg-white px-4 font-semibold text-black"
-                onClick={() => navigateToTab("recommendations")}>
-                {state.recommendations ? "Choose Path & Build Roadmap" : "View Career Paths"}
-              </button>
-            </section>
-          )}
-
-          {activeTab === "dashboard" && (!state.profile || state.roadmap) && (
+          {activeTab === "dashboard" && state.roadmap && (
             <DashboardPanel
               state={state}
-              onNavigateTab={navigateToTab}
-              onNavigateRoadmapSubtab={setRoadmapSubtab}
-              onLoadStarterDemoActivity={handleLoadStarterDemoActivity}
-              onClearStarterDemoActivity={handleClearStarterDemoActivity}
-              onGoOnboarding={() => navigateToTab("onboarding")}
+
             />
           )}
 

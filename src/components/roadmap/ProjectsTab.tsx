@@ -115,7 +115,7 @@ export function ProjectsTab({
 
   return (
     <div className="space-y-6">
-      <div className="co-surface-panel rounded-xl border border-white/12 p-5 sm:p-6">
+      <div className="border-t border-white/15 pt-4">
         <div className="flex items-start gap-3">
           <FolderGit2 className="mt-0.5 h-5 w-5 shrink-0 text-white" />
           <div>

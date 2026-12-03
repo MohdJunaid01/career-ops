@@ -27,7 +27,7 @@ export function SkillsEvidenceTab({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/12 bg-[#050508] p-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-4">
         <div>
           <h3 className="text-base font-semibold text-white">
             Required Skills &amp; Evidence Matrix

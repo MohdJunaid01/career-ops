@@ -76,7 +76,7 @@ export function CourseworkTab({
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 rounded-xl border border-white/12 bg-[#050508] p-5 sm:grid-cols-4">
+      <div className="grid gap-4 border-t border-white/15 pt-4 sm:grid-cols-4">
         <div>
           <div className="text-[11px] font-semibold uppercase tracking-wider text-white/55">
             GPA ({summary.scaleName})
@@ -112,7 +112,7 @@ export function CourseworkTab({
       </div>
 
       {/* Sync Weekly Hours through Existing Approval Flow */}
-      <div className="co-focal-panel rounded-xl border border-white/20 p-5">
+      <div className="border-y border-white/15 py-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
@@ -160,7 +160,7 @@ export function CourseworkTab({
       </div>
 
       {/* Subjects & Grades Table */}
-      <div className="rounded-xl border border-white/12 bg-[#050508] p-5">
+      <div className="border-t border-white/15 pt-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="flex items-center gap-2 text-base font-semibold text-white">
             <BookOpen className="h-4 w-4" />
