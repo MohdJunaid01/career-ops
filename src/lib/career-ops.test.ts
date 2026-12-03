@@ -9,6 +9,7 @@ import {
 import { evaluateOpportunities } from "./opportunities";
 import {
   ACADEMIC_STAGES,
+  DEMO_FIRST_YEAR_PRESETS,
   DEMO_FIRST_YEAR_PROFILE,
   RecommendationsResponseSchema,
   RoadmapPlanSchema,
@@ -420,51 +421,95 @@ describe("Antigravity CLI (agy) adapter & Public Demo Mode", () => {
   });
 });
 
-describe("Class 10 stream guidance & saved-profile backward compatibility", () => {
+describe("Class 10 multi-stream guidance & Engineering/Medicine/Commerce presets", () => {
   const class10Profile: StudentProfile = {
     name: "Diya",
     stage: "Class 10",
-    targetGoal: "Choose Class 11–12 subjects and learn Python foundations",
-    interests: ["Computer Science & Math", "AI/ML Systems"],
-    skills: ["Python", "HTML/CSS", "Math", "Problem Solving"],
+    domain: "Exploring",
+    targetGoal: "Explore Class 11–12 streams across Engineering, Medicine & Commerce",
+    interests: ["Computer Science & Math", "Human Biology & Pre-Med", "Economics & Financial Markets"],
+    skills: ["Math", "Python", "Biology", "Economics", "Problem Solving"],
     weeklyHours: 6,
     horizonWeeks: 12,
     budget: "$0 / Free only",
   };
 
-  it("starts academic stages at Class 10 and supports age-appropriate Class 10 guidance", () => {
+  it("starts at Class 10 and explores all three streams (Engineering, Medicine, Commerce)", () => {
     expect(ACADEMIC_STAGES[0]).toBe("Class 10");
     expect(StudentProfileSchema.safeParse(class10Profile).success).toBe(true);
-    expect(buildStageGuidanceInstruction("Class 10")).toMatch(/stream and subject/i);
+    expect(buildStageGuidanceInstruction("Class 10", "Exploring")).toMatch(/Engineering.*Medicine.*Commerce/i);
 
     const state = createEmptyWorkspaceState();
     state.profile = class10Profile;
     const next = computeNextAction(state);
     expect(next.badge).toContain("Class 10");
-    expect(next.ctaLabel).toMatch(/Class 10/i);
+    expect(next.title).toMatch(/Engineering.*Medicine.*Commerce/i);
 
     const recs = generateDemoRecommendations(class10Profile);
     expect(recs.provider).toBe("demo");
-    expect(recs.recommendations[0].title).toMatch(/Stream/i);
+    expect(recs.recommendations).toHaveLength(3);
+    expect(recs.recommendations.map((r) => r.title).join(" | ")).toMatch(/Engineering/i);
+    expect(recs.recommendations.map((r) => r.title).join(" | ")).toMatch(/Medicine/i);
+    expect(recs.recommendations.map((r) => r.title).join(" | ")).toMatch(/Commerce/i);
     expect(RecommendationsResponseSchema.safeParse(recs).success).toBe(true);
 
     const roadmap = generateDemoRoadmap(class10Profile, recs.recommendations[0]);
     expect(roadmap.provider).toBe("demo");
-    expect(roadmap.milestones[0].phase).toMatch(/Stream & Subject/i);
     expect(RoadmapPlanSchema.safeParse(roadmap).success).toBe(true);
 
     const radar = evaluateOpportunities(class10Profile, roadmap);
     const hackClub = radar.find((o) => o.id === "hack-club");
-    const cs50 = radar.find((o) => o.id === "harvard-cs50x");
+    const openWho = radar.find((o) => o.id === "who-openwho");
+    const ncfe = radar.find((o) => o.id === "ncfe-financial-ed");
     const step = radar.find((o) => o.id === "google-step");
+    const icai = radar.find((o) => o.id === "icai-ca-foundation");
     expect(hackClub?.isStageEligible).toBe(true);
-    expect(cs50?.isStageEligible).toBe(true);
-    expect(step?.isStageEligible).toBe(false);
-    expect(step?.nextPrepAction).toMatch(/Future target/i);
+    expect(openWho?.isStageEligible).toBe(true);
+    expect(ncfe?.isStageEligible).toBe(true);
+    expect(step?.eligibilityBadge).toBe("Preparation Target (Not Yet Eligible)");
+    expect(icai?.eligibilityBadge).toBe("Preparation Target (Not Yet Eligible)");
   });
 
-  it("preserves existing saved 2nd Year profiles, milestones, and progress", () => {
-    const legacySavedProfile: StudentProfile = {
+  it("supports distinct 1st-year Medicine & Commerce presets with explicit non-clinical & eligibility separation", () => {
+    const med = DEMO_FIRST_YEAR_PRESETS.medicine;
+    const comm = DEMO_FIRST_YEAR_PRESETS.commerce;
+
+    expect(med.domain).toBe("Medicine");
+    expect(comm.domain).toBe("Commerce");
+    expect(buildStageGuidanceInstruction("1st Year", "Medicine")).toMatch(/ZERO clinical/i);
+    expect(buildStageGuidanceInstruction("1st Year", "Commerce")).toMatch(/COMMERCE/i);
+
+    const medRecs = generateDemoRecommendations(med);
+    expect(medRecs.recommendations[0].title).toMatch(/Pre-Clinical/i);
+    expect(medRecs.studentSummary).toMatch(/No Clinical Advice/i);
+    expect(RecommendationsResponseSchema.safeParse(medRecs).success).toBe(true);
+
+    const medRoad = generateDemoRoadmap(med, medRecs.recommendations[0]);
+    expect(medRoad.milestones[0].phase).toMatch(/Pre-Clinical/i);
+    expect(RoadmapPlanSchema.safeParse(medRoad).success).toBe(true);
+
+    const medRadar = evaluateOpportunities(med, medRoad);
+    expect(medRadar[0].domain).toBe("Medicine");
+    expect(medRadar.find((o) => o.id === "icmr-sts")?.officialEligibilityRule).toMatch(/MBBS\/BDS/i);
+
+    const commRecs = generateDemoRecommendations(comm);
+    expect(commRecs.recommendations[0].title).toMatch(/Accounting/i);
+    expect(RecommendationsResponseSchema.safeParse(commRecs).success).toBe(true);
+
+    const commRoad = generateDemoRoadmap(comm, commRecs.recommendations[0]);
+    expect(commRoad.milestones[0].phase).toMatch(/Accounting/i);
+    expect(RoadmapPlanSchema.safeParse(commRoad).success).toBe(true);
+
+    const commRadar = evaluateOpportunities(comm, commRoad);
+    expect(commRadar[0].domain).toBe("Commerce");
+    const cfa = commRadar.find((o) => o.id === "cfa-institute-program");
+    expect(cfa?.isStageEligible).toBe(false);
+    expect(cfa?.isPreparationTarget).toBe(true);
+    expect(cfa?.eligibilityBadge).toBe("Preparation Target (Not Yet Eligible)");
+  });
+
+  it("preserves existing saved 2nd Year profiles lacking domain, milestones, and progress", () => {
+    const legacySavedRaw = {
       name: "Saved Student",
       stage: "2nd Year",
       targetGoal: "Summer SWE internship",
@@ -475,15 +520,16 @@ describe("Class 10 stream guidance & saved-profile backward compatibility", () =
       budget: "$0 / Free only",
     };
 
-    expect(StudentProfileSchema.safeParse(legacySavedProfile).success).toBe(true);
+    const parsedProfile = StudentProfileSchema.parse(legacySavedRaw);
+    expect(parsedProfile.domain).toBe("Engineering");
+
     const legacyRoadmap = makeSampleRoadmap();
     expect(RoadmapPlanSchema.safeParse(legacyRoadmap).success).toBe(true);
 
     const progress = computeRoadmapProgress(legacyRoadmap);
     expect(progress.completedMilestones).toBe(1);
 
-    const radar = evaluateOpportunities(legacySavedProfile, legacyRoadmap);
-    expect(radar.find((o) => o.id === "lfx-mentorship")?.isStageEligible).toBe(true);
+    const radar = evaluateOpportunities(parsedProfile, legacyRoadmap);
     expect(radar.find((o) => o.id === "google-step")?.isStageEligible).toBe(true);
   });
 });

@@ -206,30 +206,32 @@ export function computeNextAction(state: PersistedWorkspaceState): ContextualNex
   if (!state.profile) {
     return {
       badge: "Step 1 · Onboarding",
-      title: "Set your student stage (Class 10 to Grad) and weekly capacity",
+      title: "Start at Class 10 or pick a 1st-Year Engineering, Medicine, or Commerce preset",
       detail:
-        "Choose your stage (Class 10 stream exploration, 1st Year Bachelor's, or higher), interests, skills, weekly hours, and budget—or load the 1st-Year Bachelor's Demo Preset.",
+        "Explore Class 10 streams across Engineering, Medicine & Commerce, or load one of the 3 first-year bachelor's presets with weekly hours and budget.",
       ctaLabel: "Complete Onboarding",
       targetTab: "onboarding",
       urgency: "action",
     };
   }
 
+  const domain = state.profile.domain ?? "Engineering";
+
   if (!state.recommendations) {
     const isClass10 = state.profile.stage === "Class 10";
     return {
       badge: isClass10
-        ? "Step 2 · Class 10 Stream & Subject Guidance"
-        : "Step 2 · AI Path Discovery",
+        ? "Step 2 · Class 10 Stream Exploration"
+        : `Step 2 · ${domain} Path Discovery`,
       title: isClass10
-        ? `Explore Class 10 stream & subject pathways (${state.profile.weeklyHours} hrs/wk)`
-        : `Generate career matches for ${state.profile.stage} (${state.profile.weeklyHours} hrs/wk)`,
+        ? `Compare Class 10 streams across Engineering, Medicine & Commerce (${state.profile.weeklyHours} hrs/wk)`
+        : `Generate ${domain} matches for ${state.profile.stage} (${state.profile.weeklyHours} hrs/wk)`,
       detail: isClass10
-        ? `Analyze your interests and ${state.profile.budget} constraint to compare Class 11–12 streams, core subjects, and beginner tech tracks.`
-        : `Analyze your ${state.profile.skills.length} skills and ${state.profile.budget} constraint to uncover high-fit paths, prerequisites, and exact skill gaps.`,
+        ? `Analyze your interests and ${state.profile.budget} constraint to compare Class 11–12 streams, subjects, and beginner prep tracks.`
+        : `Analyze your ${state.profile.skills.length} skills in ${domain} within ${state.profile.budget} to uncover high-fit paths, prerequisites, and gaps.`,
       ctaLabel: isClass10
-        ? "Get Class 10 Stream Guidance"
-        : "Get Career Recommendations",
+        ? "Explore Class 10 Streams"
+        : `Get ${domain} Recommendations`,
       targetTab: "recommendations",
       urgency: "action",
     };
@@ -303,9 +305,18 @@ export function loadWorkspaceState(): PersistedWorkspaceState {
     if (!raw) return createEmptyWorkspaceState();
     const parsed = JSON.parse(raw) as Partial<PersistedWorkspaceState>;
     if (parsed.version !== 1) return createEmptyWorkspaceState();
+    const normalizedProfile = parsed.profile
+      ? {
+          ...parsed.profile,
+          domain:
+            parsed.profile.domain ??
+            (parsed.profile.stage === "Class 10" ? "Exploring" : "Engineering"),
+        }
+      : null;
+
     return {
       version: 1,
-      profile: parsed.profile ?? null,
+      profile: normalizedProfile,
       recommendations: parsed.recommendations ?? null,
       selectedPathId: parsed.selectedPathId ?? null,
       roadmap: parsed.roadmap ?? null,

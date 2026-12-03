@@ -18,6 +18,20 @@ export const ACADEMIC_STAGE_LABELS: Record<(typeof ACADEMIC_STAGES)[number], str
   "Recent Grad": "Recent Graduate",
 };
 
+export const CAREER_DOMAINS = [
+  "Exploring",
+  "Engineering",
+  "Medicine",
+  "Commerce",
+] as const;
+
+export const CAREER_DOMAIN_LABELS: Record<(typeof CAREER_DOMAINS)[number], string> = {
+  Exploring: "Exploring All Streams (Engineering, Medicine, Commerce)",
+  Engineering: "Engineering & Computer Science",
+  Medicine: "Medicine & Biomedical Education (Non-Clinical Prep)",
+  Commerce: "Commerce, Finance & Economics",
+};
+
 export const BUDGET_TIERS = [
   "$0 / Free only",
   "Low (< $25/mo)",
@@ -29,15 +43,18 @@ export const AI_PROVIDERS = ["agy-cli", "gemini", "demo"] as const;
 export const RUNTIME_MODES = ["local-agy", "gemini-api", "demo"] as const;
 
 export const AcademicStageSchema = z.enum(ACADEMIC_STAGES);
+export const CareerDomainSchema = z.enum(CAREER_DOMAINS);
 export const BudgetTierSchema = z.enum(BUDGET_TIERS);
 export const MilestoneStatusSchema = z.enum(MILESTONE_STATUSES);
 export const AiProviderSchema = z.enum(AI_PROVIDERS);
 export type RuntimeMode = (typeof RUNTIME_MODES)[number];
 export type AiProvider = z.infer<typeof AiProviderSchema>;
+export type CareerDomain = z.infer<typeof CareerDomainSchema>;
 
 export const StudentProfileSchema = z.object({
   name: z.string().trim().max(60).optional().default(""),
   stage: AcademicStageSchema,
+  domain: CareerDomainSchema.optional().default("Engineering"),
   targetGoal: z.string().trim().min(3).max(180),
   interests: z.array(z.string().trim().min(1).max(60)).min(1).max(6),
   skills: z.array(z.string().trim().min(1).max(60)).min(1).max(15),
@@ -176,14 +193,67 @@ export interface GroundedOpportunityUpdate {
   checkedAt: string;
 }
 
-export const DEMO_FIRST_YEAR_PROFILE: StudentProfile = {
-  name: "Aarav (Demo)",
-  stage: "1st Year",
-  targetGoal:
-    "Build core CS foundations and qualify for first-year open-source programs or early internships",
-  interests: ["Full-Stack Engineering", "AI/ML Systems", "Developer Tools"],
-  skills: ["Python", "HTML/CSS", "Git", "SQL", "TypeScript"],
-  weeklyHours: 10,
-  horizonWeeks: 12,
-  budget: "$0 / Free only",
+export const DEMO_FIRST_YEAR_PRESETS: Record<
+  "engineering" | "medicine" | "commerce",
+  StudentProfile
+> = {
+  engineering: {
+    name: "Aarav (Demo · Engineering)",
+    stage: "1st Year",
+    domain: "Engineering",
+    targetGoal:
+      "Build core CS foundations and qualify for first-year open-source programs or early internships",
+    interests: ["Full-Stack Engineering", "AI/ML Systems", "Developer Tools"],
+    skills: ["Python", "HTML/CSS", "Git", "SQL", "TypeScript"],
+    weeklyHours: 10,
+    horizonWeeks: 12,
+    budget: "$0 / Free only",
+  },
+  medicine: {
+    name: "Meera (Demo · Medicine)",
+    stage: "1st Year",
+    domain: "Medicine",
+    targetGoal:
+      "Master 1st-year pre-clinical study systems and prepare for undergraduate biomedical research fellowships",
+    interests: [
+      "Anatomy & Physiology Foundations",
+      "Biomedical Research Literacy",
+      "Public Health & Epidemiology",
+    ],
+    skills: [
+      "Biology",
+      "Chemistry",
+      "Academic Writing",
+      "Biostatistics Basics",
+      "Study Systems",
+    ],
+    weeklyHours: 8,
+    horizonWeeks: 12,
+    budget: "$0 / Free only",
+  },
+  commerce: {
+    name: "Rohan (Demo · Commerce)",
+    stage: "1st Year",
+    domain: "Commerce",
+    targetGoal:
+      "Build accounting, spreadsheet modeling, and financial analysis skills for early finance & audit internships",
+    interests: [
+      "Financial Accounting & Audit",
+      "Corporate Finance & Valuation",
+      "Business Analytics & FinTech",
+    ],
+    skills: [
+      "Financial Accounting",
+      "Excel / Spreadsheets",
+      "Economics",
+      "SQL",
+      "Communication",
+    ],
+    weeklyHours: 10,
+    horizonWeeks: 12,
+    budget: "$0 / Free only",
+  },
 };
+
+export const DEMO_FIRST_YEAR_PROFILE: StudentProfile =
+  DEMO_FIRST_YEAR_PRESETS.engineering;

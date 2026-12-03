@@ -106,15 +106,15 @@ async function callGeminiJson<T>(
 export async function generateCareerRecommendations(
   profile: StudentProfile
 ): Promise<RecommendationsResponse> {
+  const domain = profile.domain ?? "Engineering";
   const prompt = [
-    "You are Career Ops, a practical technical career advisor for university students.",
-    "Analyze the student profile below and recommend 3 distinct, realistic career tracks tailored specifically to their stage, interests, existing skills, weekly hours, horizon, and budget.",
+    "You are Career Ops, a practical student career & education advisor.",
+    `Analyze the student profile below (explicit domain: ${domain}) and recommend 3 distinct, realistic tracks tailored to their stage, domain, interests, skills, weekly hours, horizon, and budget.`,
     "Rules:",
+    "- Respect the explicit domain: if Medicine, focus strictly on medical education, study systems, and research/career prep with ZERO clinical advice. If Commerce, focus on accounting/finance/economics/analytics. Do not default to software engineering unless domain is Engineering.",
     "- Be concrete and honest about prerequisites and skill gaps relative to their current skills.",
     "- If budget is '$0 / Free only', make sure every recommendation is achievable with free resources.",
-    "- If stage is 'Class 10', provide age-appropriate Class 11-12 stream and subject selection guidance, keep pace board-exam safe, and avoid adult/college-only jobs.",
-    "- If stage is '1st Year', emphasize core CS/engineering foundations, beginner-friendly open source, and first-year programs.",
-    "- If stage is '2nd Year', emphasize internship-readiness, open-source fellowships, and portfolio proof.",
+    "- If stage is 'Class 10', provide age-appropriate Class 11-12 stream & subject selection guidance across Engineering (PCM+CS), Medicine (PCB), and Commerce (+Math), keep pace board-exam safe, and avoid college-only jobs.",
     "- Do NOT invent fake job listings or fake deadlines.",
     "",
     `Student Profile JSON: ${JSON.stringify(profile)}`,

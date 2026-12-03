@@ -89,6 +89,60 @@ export function RoadmapPanel({
   const hasUpcomingMilestones =
     progress.inProgressMilestones + progress.todoMilestones > 0;
 
+  const domain = profile.domain ?? "Engineering";
+  const revisionExamples =
+    profile.stage === "Class 10"
+      ? [
+          {
+            label: "Board Exam Prep (4 hrs/wk)",
+            hours: 4,
+            reason: "Class 10 board exam revision month",
+          },
+          {
+            label: "Post-Exam Break (14 hrs/wk)",
+            hours: 14,
+            reason: "School break after exams",
+          },
+        ]
+      : domain === "Medicine"
+        ? [
+            {
+              label: "Anatomy Block Exam (4 hrs/wk)",
+              hours: 4,
+              reason: "1st-year Anatomy & Physiology block assessment",
+            },
+            {
+              label: "Semester Break (14 hrs/wk)",
+              hours: 14,
+              reason: "Term break research reading sprint",
+            },
+          ]
+        : domain === "Commerce"
+          ? [
+              {
+                label: "Accounting Finals (5 hrs/wk)",
+                hours: 5,
+                reason: "Semester accounting & economics finals",
+              },
+              {
+                label: "Summer Break (15 hrs/wk)",
+                hours: 15,
+                reason: "Holiday spreadsheet modeling sprint",
+              },
+            ]
+          : [
+              {
+                label: "Midterm Labs (5 hrs/wk)",
+                hours: 5,
+                reason: "Midterm exams and lab deadlines",
+              },
+              {
+                label: "Break Sprint (15 hrs/wk)",
+                hours: 15,
+                reason: "Semester break project sprint",
+              },
+            ];
+
   return (
     <section className="space-y-6">
       {/* Header & Progress Overview */}
@@ -181,13 +235,31 @@ export function RoadmapPanel({
               Adjust Weekly Availability (Approval-Gated Revision)
             </h3>
             <p className="mt-1 text-xs text-slate-600">
-              Schedule changed (exams, hackathon, or break)? Propose a re-paced roadmap. Your{" "}
+              Schedule changed (exams, clinical/lab blocks, or break)? Propose a re-paced roadmap. Your{" "}
               <strong className="text-slate-900">
                 {progress.completedMilestones} completed milestone
                 {progress.completedMilestones === 1 ? "" : "s"}
               </strong>{" "}
               stay locked, and changes apply only after your explicit approval.
             </p>
+            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-medium text-slate-500">
+                Revision examples:
+              </span>
+              {revisionExamples.map((ex) => (
+                <button
+                  key={ex.label}
+                  type="button"
+                  onClick={() => {
+                    setTargetHours(ex.hours);
+                    setReason(ex.reason);
+                  }}
+                  className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-[11px] font-medium text-slate-700 hover:border-teal-300 hover:bg-teal-50"
+                >
+                  {ex.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 

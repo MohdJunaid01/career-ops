@@ -325,7 +325,7 @@ export function CareerOpsWorkspace() {
                 Career Ops
               </h1>
               <p className="text-xs text-slate-600">
-                Adaptive Career Intelligence & Opportunity Radar for University Students
+                Adaptive Career & Education Intelligence Across Class 10, Engineering, Medicine & Commerce
               </p>
             </div>
           </div>
@@ -359,7 +359,7 @@ export function CareerOpsWorkspace() {
             <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-3 py-1 font-medium text-slate-700">
               <HardDrive className="h-3.5 w-3.5 text-slate-500" />
               {hydrated && state.profile
-                ? `Saved Locally · ${state.profile.weeklyHours} hrs/wk`
+                ? `Saved Locally · ${state.profile.domain ?? "Engineering"} · ${state.profile.weeklyHours} hrs/wk`
                 : "Browser-Local Persistence"}
             </span>
 
