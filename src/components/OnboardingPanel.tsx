@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
@@ -42,6 +42,7 @@ export function OnboardingPanel({ initialProfile, isGenerating, onSaveAndAnalyze
   const [draft, setDraft] = useState<Draft>(initialProfile ? { ...initialProfile, step: "details" } : empty);
   const [ready, setReady] = useState(Boolean(initialProfile));
   const [message, setMessage] = useState("");
+  const [typedCount, setTypedCount] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const shouldFocus = useRef(false);
   const { step, stage, domain } = draft;
@@ -87,7 +88,7 @@ export function OnboardingPanel({ initialProfile, isGenerating, onSaveAndAnalyze
   }
 
   const title = {
-    entry: "Where are you in your studies?",
+    entry: "Turn career goals into a realistic study week.",
     stage: "Where are you in your studies?",
     pathway: stage === "Class 10" ? "Which streams interest you?" : "Which pathway interests you?",
     details: "Set your study plan",
@@ -100,8 +101,27 @@ export function OnboardingPanel({ initialProfile, isGenerating, onSaveAndAnalyze
     update({ [field]: values.includes(value) ? values.filter((item) => item !== value) : [...values, value].slice(0, field === "interests" ? 6 : 15) });
   };
 
+  useEffect(() => {
+    if (step !== "entry") return;
+    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setTypedCount(title.length);
+      return;
+    }
+    setTypedCount(0);
+    const timer = window.setInterval(() => {
+      setTypedCount((count) => {
+        if (count >= title.length) {
+          window.clearInterval(timer);
+          return count;
+        }
+        return count + 1;
+      });
+    }, 24);
+    return () => window.clearInterval(timer);
+  }, [step, title]);
+
   return (
-    <section className={`co-enter mx-auto w-full ${step === "entry" ? "max-w-5xl py-8 md:py-20" : "max-w-3xl py-3 sm:py-4"}`}>
+    <section className={`co-enter w-full text-left ${step === "entry" ? "max-w-2xl py-8 md:py-16" : "mx-auto max-w-3xl py-3 sm:py-4"}`}>
       {step !== "entry" && (
         <div className="mb-4 flex min-h-10 items-center justify-between gap-3">
           <button type="button" className="co-quiet px-0!" onClick={() => go(back)}><ArrowLeft size={16} /> Back</button>
@@ -109,20 +129,36 @@ export function OnboardingPanel({ initialProfile, isGenerating, onSaveAndAnalyze
         </div>
       )}
       <div className={step === "entry" ? "co-entry-sheet" : ""}>
-        <div>
-        <h1 ref={heading} tabIndex={-1} className={`outline-none ${step === "entry" ? "max-w-lg text-[clamp(2.5rem,5vw,4.25rem)] leading-[1.06] font-medium tracking-[-0.03em]" : "co-heading"}`}>{title}</h1>
+        <div className="w-full text-left">
+        <h1
+          ref={heading}
+          tabIndex={-1}
+          aria-label={title}
+          className={`outline-none ${step === "entry" ? "max-w-xl text-[clamp(2.25rem,5vw,3.75rem)] leading-[1.08] font-medium tracking-[-0.03em]" : "co-heading"}`}
+        >
+          {step === "entry" ? (
+            <>
+              <span aria-hidden="true">{title.slice(0, typedCount)}</span>
+              {typedCount < title.length && <span className="co-caret" aria-hidden="true" />}
+            </>
+          ) : (
+            title
+          )}
+        </h1>
         {step === "entry" && (
           <>
-            <p className="mt-4 max-w-sm text-base leading-relaxed text-white/75 sm:text-lg">Choose a career direction and see what fits into your study week.</p>
-            <div className="mt-5 flex flex-wrap items-center gap-2">
-              <button className="co-primary" onClick={() => go("stage")}>Start my plan <ArrowRight size={16} strokeWidth={1.5} /></button>
-              <button className="co-quiet" onClick={() => go("samples")}>Try a sample plan</button>
+            <p className="mt-4 max-w-md text-base leading-relaxed text-white/75 sm:text-lg">
+              Choose your academic stage and stream, compare tailored career paths, and pace your roadmap around your weekly hours.
+            </p>
+            <div className="mt-6 flex flex-wrap items-center justify-start gap-2">
+              <button type="button" className="co-primary" onClick={() => go("stage")}>Get Started <ArrowRight size={16} strokeWidth={1.5} /></button>
+              <button type="button" className="co-quiet" onClick={() => go("samples")}>Try a sample plan</button>
             </div>
           </>
         )}
         </div>
         {step === "entry" && (
-          <figure className="rounded-xl border border-white/10 bg-[#111112] p-4 sm:p-5">
+          <figure className="w-full max-w-md rounded-xl border border-white/10 bg-[#111112] p-4 sm:p-5">
             <figcaption className="flex justify-between gap-2 text-sm">
               <span className="font-medium">Sample study week</span><span className="text-white/65 tabular-nums">6h budget</span>
             </figcaption>
