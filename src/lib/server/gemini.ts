@@ -112,6 +112,8 @@ export async function generateCareerRecommendations(
     "Rules:",
     "- Be concrete and honest about prerequisites and skill gaps relative to their current skills.",
     "- If budget is '$0 / Free only', make sure every recommendation is achievable with free resources.",
+    "- If stage is 'Class 10', provide age-appropriate Class 11-12 stream and subject selection guidance, keep pace board-exam safe, and avoid adult/college-only jobs.",
+    "- If stage is '1st Year', emphasize core CS/engineering foundations, beginner-friendly open source, and first-year programs.",
     "- If stage is '2nd Year', emphasize internship-readiness, open-source fellowships, and portfolio proof.",
     "- Do NOT invent fake job listings or fake deadlines.",
     "",

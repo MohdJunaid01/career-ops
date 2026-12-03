@@ -13,13 +13,13 @@ Career Ops supports three transparent runtime modes reported via `GET /api/healt
 2. **Public Demo Mode (`demo`)** — Default when deployed publicly without local CLI or server API key. Keeps personal CLI credentials strictly on your machine and clearly labels all generated recommendations, roadmaps, and revisions as **Demo Mode (Curated Sample)**.
 3. **Optional Gemini API (`gemini-api`)** — Used only if `CAREER_OPS_ENABLE_LOCAL_AGY` is unset/disabled and `GEMINI_API_KEY` is provided.
 
-## Core Student Journey (2nd-Year Student)
+## Core Student Journeys (Class 10 through Recent Grad)
 
-1. **Structured Onboarding**: Stage, target goal, interests, current skills, weekly hours, planning horizon, and budget (includes a 1-click **2nd-Year Demo Preset**).
+1. **Structured Onboarding (Starts at Class 10)**: Stage (`Class 10` through `Recent Grad`), target goal, interests, current skills, weekly hours, planning horizon, and budget—including age-appropriate Class 10 stream & subject guidance and a 1-click **1st-Year Bachelor's Demo Preset**.
 2. **Career Recommendations (`/api/recommendations`)**: 3 tracks with fit scores, tailored reasons, prerequisites, and skill gaps.
-3. **Actionable Roadmap & Browser-Local Persistence (`/api/roadmap`)**: Phased, budget-aligned milestones with deliverables and `localStorage` persistence.
+3. **Actionable Roadmap & Browser-Local Persistence (`/api/roadmap`)**: Phased, budget-aligned milestones with deliverables and `localStorage` persistence (preserving existing saved profiles and progress).
 4. **Availability Revision & Explicit Approval Gate (`/api/roadmap/revise`)**: Adjusting weekly hours drafts a revision proposal for remaining milestones only; completed milestones remain locked verbatim until the student clicks **Approve & Apply Revision**.
-5. **Opportunity Radar**: Curated Official Sources directory (GSoC, MLH Fellowship, Google STEP, LFX Mentorship, Outreachy, GitHub Campus Experts) with deterministic eligibility and live readiness scoring.
+5. **Opportunity Radar**: Curated Official Sources directory (Hack Club, CS50x, MIT OCW 6.0001, Google STEP, GSoC, MLH Fellowship, LFX Mentorship, Outreachy, GitHub Campus Experts) with stage-accurate eligibility and deterministic readiness scoring.
 
 ## Security & Abuse Protection
 

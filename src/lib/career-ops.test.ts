@@ -8,18 +8,21 @@ import {
 } from "./career-ops";
 import { evaluateOpportunities } from "./opportunities";
 import {
-  DEMO_SECOND_YEAR_PROFILE,
+  ACADEMIC_STAGES,
+  DEMO_FIRST_YEAR_PROFILE,
   RecommendationsResponseSchema,
   RoadmapPlanSchema,
   ProposedRevisionSchema,
   StudentProfileSchema,
   type ProposedRevision,
   type RoadmapPlan,
+  type StudentProfile,
 } from "./schemas";
 import {
   AGY_SANDBOX_SETTINGS,
   assertLocalAgyReady,
   buildPreToolDenyHookConfig,
+  buildStageGuidanceInstruction,
   extractJsonFromAgyEnvelope,
   sanitizeUntrustedData,
 } from "./server/agy";
@@ -42,7 +45,7 @@ function makeSampleRoadmap(): RoadmapPlan {
     pathTitle: "Full-Stack AI Engineer",
     weeklyHours: 10,
     horizonWeeks: 12,
-    summary: "12-week portfolio roadmap for a 2nd-year student.",
+    summary: "12-week portfolio roadmap for a 1st-year bachelor's student.",
     generatedAt: "2026-12-03T12:00:00.000Z",
     provider: "gemini",
     model: "gemini-2.5-flash",
@@ -172,7 +175,7 @@ describe("Career Ops deterministic progress & approval invariants", () => {
     const state = createEmptyWorkspaceState();
     expect(computeNextAction(state).targetTab).toBe("onboarding");
 
-    state.profile = DEMO_SECOND_YEAR_PROFILE;
+    state.profile = DEMO_FIRST_YEAR_PROFILE;
     expect(computeNextAction(state).targetTab).toBe("recommendations");
 
     state.roadmap = makeSampleRoadmap();
@@ -180,7 +183,7 @@ describe("Career Ops deterministic progress & approval invariants", () => {
       provider: "gemini",
       model: "gemini-2.5-flash",
       generatedAt: "2026-12-03T12:00:00.000Z",
-      studentSummary: "2nd year profile",
+      studentSummary: "1st-year bachelor's profile",
       recommendations: [
         {
           id: "fullstack-ai",
@@ -238,19 +241,19 @@ describe("Career Ops deterministic progress & approval invariants", () => {
 
   it("updates Opportunity Radar readiness when roadmap milestones are completed", () => {
     const roadmap = makeSampleRoadmap();
-    const before = evaluateOpportunities(DEMO_SECOND_YEAR_PROFILE, null);
+    const before = evaluateOpportunities(DEMO_FIRST_YEAR_PROFILE, null);
     const after = evaluateOpportunities(
-      DEMO_SECOND_YEAR_PROFILE,
+      DEMO_FIRST_YEAR_PROFILE,
       updateMilestoneStatus(roadmap, "ms-2", "completed")
     );
 
-    const gsocBefore = before.find((o) => o.id === "gsoc");
-    const gsocAfter = after.find((o) => o.id === "gsoc");
-    expect(gsocBefore).toBeDefined();
-    expect(gsocAfter).toBeDefined();
-    expect(gsocAfter!.isStageEligible).toBe(true);
-    expect(gsocAfter!.readinessScore).toBeGreaterThanOrEqual(gsocBefore!.readinessScore);
-    expect(gsocAfter!.officialUrl).toBe("https://summerofcode.withgoogle.com/");
+    const stepBefore = before.find((o) => o.id === "google-step");
+    const stepAfter = after.find((o) => o.id === "google-step");
+    expect(stepBefore).toBeDefined();
+    expect(stepAfter).toBeDefined();
+    expect(stepAfter!.isStageEligible).toBe(true);
+    expect(stepAfter!.readinessScore).toBeGreaterThanOrEqual(stepBefore!.readinessScore);
+    expect(stepAfter!.officialUrl).toBe("https://buildyourfuture.withgoogle.com/programs/step");
   });
 });
 
@@ -267,7 +270,7 @@ describe("Public AI endpoint abuse protection", () => {
         origin: "https://evil-attacker.example",
         "content-type": "application/json",
       },
-      body: JSON.stringify(DEMO_SECOND_YEAR_PROFILE),
+      body: JSON.stringify(DEMO_FIRST_YEAR_PROFILE),
     });
 
     expect(checkOriginAllowed(req)).toBe(false);
@@ -307,7 +310,7 @@ describe("Public AI endpoint abuse protection", () => {
           "x-forwarded-for": "203.0.113.99",
           "content-type": "application/json",
         },
-        body: JSON.stringify(DEMO_SECOND_YEAR_PROFILE),
+        body: JSON.stringify(DEMO_FIRST_YEAR_PROFILE),
       });
       const res = await parseAndGuardAiRequest(req, StudentProfileSchema);
       if (!res.ok) {
@@ -332,13 +335,14 @@ describe("Antigravity CLI (agy) adapter & Public Demo Mode", () => {
     delete process.env.VERCEL;
 
     expect(getRuntimeMode()).toBe("demo");
+    expect(DEMO_FIRST_YEAR_PROFILE.stage).toBe("1st Year");
 
-    const recs = generateDemoRecommendations(DEMO_SECOND_YEAR_PROFILE);
+    const recs = generateDemoRecommendations(DEMO_FIRST_YEAR_PROFILE);
     expect(recs.provider).toBe("demo");
     expect(RecommendationsResponseSchema.safeParse(recs).success).toBe(true);
 
     const roadmap = generateDemoRoadmap(
-      DEMO_SECOND_YEAR_PROFILE,
+      DEMO_FIRST_YEAR_PROFILE,
       recs.recommendations[0]
     );
     expect(roadmap.provider).toBe("demo");
@@ -413,5 +417,73 @@ describe("Antigravity CLI (agy) adapter & Public Demo Mode", () => {
       })
     );
     expect(fromStructured).toEqual({ ok: true });
+  });
+});
+
+describe("Class 10 stream guidance & saved-profile backward compatibility", () => {
+  const class10Profile: StudentProfile = {
+    name: "Diya",
+    stage: "Class 10",
+    targetGoal: "Choose Class 11–12 subjects and learn Python foundations",
+    interests: ["Computer Science & Math", "AI/ML Systems"],
+    skills: ["Python", "HTML/CSS", "Math", "Problem Solving"],
+    weeklyHours: 6,
+    horizonWeeks: 12,
+    budget: "$0 / Free only",
+  };
+
+  it("starts academic stages at Class 10 and supports age-appropriate Class 10 guidance", () => {
+    expect(ACADEMIC_STAGES[0]).toBe("Class 10");
+    expect(StudentProfileSchema.safeParse(class10Profile).success).toBe(true);
+    expect(buildStageGuidanceInstruction("Class 10")).toMatch(/stream and subject/i);
+
+    const state = createEmptyWorkspaceState();
+    state.profile = class10Profile;
+    const next = computeNextAction(state);
+    expect(next.badge).toContain("Class 10");
+    expect(next.ctaLabel).toMatch(/Class 10/i);
+
+    const recs = generateDemoRecommendations(class10Profile);
+    expect(recs.provider).toBe("demo");
+    expect(recs.recommendations[0].title).toMatch(/Stream/i);
+    expect(RecommendationsResponseSchema.safeParse(recs).success).toBe(true);
+
+    const roadmap = generateDemoRoadmap(class10Profile, recs.recommendations[0]);
+    expect(roadmap.provider).toBe("demo");
+    expect(roadmap.milestones[0].phase).toMatch(/Stream & Subject/i);
+    expect(RoadmapPlanSchema.safeParse(roadmap).success).toBe(true);
+
+    const radar = evaluateOpportunities(class10Profile, roadmap);
+    const hackClub = radar.find((o) => o.id === "hack-club");
+    const cs50 = radar.find((o) => o.id === "harvard-cs50x");
+    const step = radar.find((o) => o.id === "google-step");
+    expect(hackClub?.isStageEligible).toBe(true);
+    expect(cs50?.isStageEligible).toBe(true);
+    expect(step?.isStageEligible).toBe(false);
+    expect(step?.nextPrepAction).toMatch(/Future target/i);
+  });
+
+  it("preserves existing saved 2nd Year profiles, milestones, and progress", () => {
+    const legacySavedProfile: StudentProfile = {
+      name: "Saved Student",
+      stage: "2nd Year",
+      targetGoal: "Summer SWE internship",
+      interests: ["Full-Stack Engineering"],
+      skills: ["Python", "TypeScript", "Git"],
+      weeklyHours: 10,
+      horizonWeeks: 12,
+      budget: "$0 / Free only",
+    };
+
+    expect(StudentProfileSchema.safeParse(legacySavedProfile).success).toBe(true);
+    const legacyRoadmap = makeSampleRoadmap();
+    expect(RoadmapPlanSchema.safeParse(legacyRoadmap).success).toBe(true);
+
+    const progress = computeRoadmapProgress(legacyRoadmap);
+    expect(progress.completedMilestones).toBe(1);
+
+    const radar = evaluateOpportunities(legacySavedProfile, legacyRoadmap);
+    expect(radar.find((o) => o.id === "lfx-mentorship")?.isStageEligible).toBe(true);
+    expect(radar.find((o) => o.id === "google-step")?.isStageEligible).toBe(true);
   });
 });

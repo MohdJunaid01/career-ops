@@ -4,8 +4,9 @@ import { useState } from "react";
 import { Sparkles, Clock, Wallet, GraduationCap, Plus, X, Loader2 } from "lucide-react";
 import {
   ACADEMIC_STAGES,
+  ACADEMIC_STAGE_LABELS,
   BUDGET_TIERS,
-  DEMO_SECOND_YEAR_PROFILE,
+  DEMO_FIRST_YEAR_PROFILE,
   type AcademicStage,
   type BudgetTier,
   type StudentProfile,
@@ -14,11 +15,12 @@ import {
 const INTEREST_PRESETS = [
   "Full-Stack Engineering",
   "AI/ML Systems",
+  "Computer Science & Math",
   "Backend & Distributed Systems",
   "Developer Tools",
   "Cloud & DevOps",
   "Cybersecurity",
-  "Data Engineering",
+  "Data & Analytics",
 ];
 
 const SKILL_PRESETS = [
@@ -28,12 +30,26 @@ const SKILL_PRESETS = [
   "Git",
   "SQL",
   "HTML/CSS",
-  "Java",
+  "Math",
+  "Problem Solving",
   "C++",
-  "Docker",
-  "Linux",
+  "Java",
   "DSA",
 ];
+
+const DEFAULT_GOAL_BY_STAGE: Record<AcademicStage, string> = {
+  "Class 10":
+    "Choose the right Class 11–12 stream & subjects and build beginner coding foundations",
+  "1st Year": DEMO_FIRST_YEAR_PROFILE.targetGoal,
+  "2nd Year":
+    "Land an open-source fellowship or summer software engineering internship",
+  "3rd Year":
+    "Secure a pre-final year internship and ship production portfolio projects",
+  "Final Year":
+    "Convert capstone & interview prep into a strong new-grad engineering offer",
+  "Recent Grad":
+    "Bridge portfolio gaps and land an entry-level software or AI engineering role",
+};
 
 interface OnboardingPanelProps {
   initialProfile: StudentProfile | null;
@@ -47,10 +63,9 @@ export function OnboardingPanel({
   onSaveAndAnalyze,
 }: OnboardingPanelProps) {
   const [name, setName] = useState(initialProfile?.name ?? "");
-  const [stage, setStage] = useState<AcademicStage>(initialProfile?.stage ?? "2nd Year");
+  const [stage, setStage] = useState<AcademicStage>(initialProfile?.stage ?? "1st Year");
   const [targetGoal, setTargetGoal] = useState(
-    initialProfile?.targetGoal ??
-      "Land a 2027 open-source fellowship or software engineering internship"
+    initialProfile?.targetGoal ?? DEMO_FIRST_YEAR_PROFILE.targetGoal
   );
   const [interests, setInterests] = useState<string[]>(
     initialProfile?.interests ?? ["Full-Stack Engineering", "AI/ML Systems"]
@@ -99,15 +114,28 @@ export function OnboardingPanel({
   };
 
   const loadDemoPreset = () => {
-    setName(DEMO_SECOND_YEAR_PROFILE.name ?? "");
-    setStage(DEMO_SECOND_YEAR_PROFILE.stage);
-    setTargetGoal(DEMO_SECOND_YEAR_PROFILE.targetGoal);
-    setInterests([...DEMO_SECOND_YEAR_PROFILE.interests]);
-    setSkills([...DEMO_SECOND_YEAR_PROFILE.skills]);
-    setWeeklyHours(DEMO_SECOND_YEAR_PROFILE.weeklyHours);
-    setHorizonWeeks(DEMO_SECOND_YEAR_PROFILE.horizonWeeks);
-    setBudget(DEMO_SECOND_YEAR_PROFILE.budget);
+    setName(DEMO_FIRST_YEAR_PROFILE.name ?? "");
+    setStage(DEMO_FIRST_YEAR_PROFILE.stage);
+    setTargetGoal(DEMO_FIRST_YEAR_PROFILE.targetGoal);
+    setInterests([...DEMO_FIRST_YEAR_PROFILE.interests]);
+    setSkills([...DEMO_FIRST_YEAR_PROFILE.skills]);
+    setWeeklyHours(DEMO_FIRST_YEAR_PROFILE.weeklyHours);
+    setHorizonWeeks(DEMO_FIRST_YEAR_PROFILE.horizonWeeks);
+    setBudget(DEMO_FIRST_YEAR_PROFILE.budget);
     setFormError(null);
+  };
+
+  const handleStageChange = (nextStage: AcademicStage) => {
+    const prevDefault = DEFAULT_GOAL_BY_STAGE[stage];
+    setStage(nextStage);
+    if (!targetGoal.trim() || targetGoal === prevDefault) {
+      setTargetGoal(DEFAULT_GOAL_BY_STAGE[nextStage]);
+    }
+    if (nextStage === "Class 10" && !initialProfile) {
+      setInterests(["Computer Science & Math", "AI/ML Systems"]);
+      setSkills(["Python", "HTML/CSS", "Math", "Problem Solving"]);
+      setWeeklyHours(6);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -156,7 +184,7 @@ export function OnboardingPanel({
           className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 text-xs font-medium text-teal-800 transition hover:bg-teal-100"
         >
           <Sparkles className="h-3.5 w-3.5" />
-          Load 2nd-Year Demo Preset
+          Load 1st-Year Demo Preset
         </button>
       </div>
 
@@ -191,17 +219,23 @@ export function OnboardingPanel({
             <select
               id="academic-stage"
               value={stage}
-              onChange={(e) => setStage(e.target.value as AcademicStage)}
+              onChange={(e) => handleStageChange(e.target.value as AcademicStage)}
               className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-600/20"
             >
               {ACADEMIC_STAGES.map((s) => (
                 <option key={s} value={s}>
-                  {s}
+                  {ACADEMIC_STAGE_LABELS[s]}
                 </option>
               ))}
             </select>
           </div>
         </div>
+
+        {stage === "Class 10" && (
+          <div className="rounded-xl border border-teal-200 bg-teal-50/70 px-4 py-3 text-xs text-teal-950">
+            <strong>Class 10 Mode:</strong> Career Ops will prioritize Class 11–12 stream and subject selection (e.g., Science PCM + CS, Applied Math/Informatics, or Web Foundations), board-exam-safe pacing, and teen-eligible programs like Hack Club and CS50x.
+          </div>
+        )}
 
         <div>
           <label

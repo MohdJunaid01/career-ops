@@ -4,7 +4,12 @@ export interface CuratedOpportunity {
   id: string;
   title: string;
   organization: string;
-  category: "Open Source Fellowship" | "Internship Program" | "Student Leadership";
+  category:
+    | "Foundational Course"
+    | "Student Maker Program"
+    | "Open Source Fellowship"
+    | "Internship Program"
+    | "Student Leadership";
   officialUrl: string;
   sourceLabel: "Curated Official Directory";
   eligibleStages: AcademicStage[];
@@ -12,11 +17,79 @@ export interface CuratedOpportunity {
   requiredSkills: string[];
   bonusSkills: string[];
   typicalCycle: string;
-  deadlineStatus: "Seasonal — Check Official Portal" | "Rolling / Cohort-Based — Check Official Portal";
+  deadlineStatus:
+    | "Open / Self-Paced — Check Official Portal"
+    | "Seasonal — Check Official Portal"
+    | "Rolling / Cohort-Based — Check Official Portal";
   cost: string;
 }
 
 export const CURATED_OFFICIAL_OPPORTUNITIES: CuratedOpportunity[] = [
+  {
+    id: "hack-club",
+    title: "Hack Club (High School Maker Community & HCB)",
+    organization: "Hack Club",
+    category: "Student Maker Program",
+    officialUrl: "https://hackclub.com/",
+    sourceLabel: "Curated Official Directory",
+    eligibleStages: ["Class 10"],
+    eligibilitySummary:
+      "Global nonprofit coding network specifically for high-school teenagers (including Class 10) building real hardware and software projects.",
+    requiredSkills: ["HTML/CSS", "Python"],
+    bonusSkills: ["Git", "JavaScript", "TypeScript", "Linux"],
+    typicalCycle: "Open year-round for high school students",
+    deadlineStatus: "Open / Self-Paced — Check Official Portal",
+    cost: "Free",
+  },
+  {
+    id: "harvard-cs50x",
+    title: "CS50x: Introduction to Computer Science",
+    organization: "Harvard University (edX / CS50)",
+    category: "Foundational Course",
+    officialUrl: "https://cs50.harvard.edu/x/",
+    sourceLabel: "Curated Official Directory",
+    eligibleStages: ["Class 10", "1st Year"],
+    eligibilitySummary:
+      "Ideal free foundational computer science track for Class 10 stream explorers and 1st-year bachelor's students.",
+    requiredSkills: ["Python", "HTML/CSS"],
+    bonusSkills: ["SQL", "C", "Git", "Problem Solving"],
+    typicalCycle: "Self-paced year-round; free completion certificate",
+    deadlineStatus: "Open / Self-Paced — Check Official Portal",
+    cost: "Free",
+  },
+  {
+    id: "mit-ocw-60001",
+    title: "MIT OCW 6.0001: Intro to CS & Python Programming",
+    organization: "MIT OpenCourseWare",
+    category: "Foundational Course",
+    officialUrl:
+      "https://ocw.mit.edu/courses/6-0001-introduction-to-computer-science-and-programming-in-python-fall-2016/",
+    sourceLabel: "Curated Official Directory",
+    eligibleStages: ["Class 10", "1st Year"],
+    eligibilitySummary:
+      "Free university-grade computational thinking & Python foundation suitable for motivated Class 10 and 1st-year students.",
+    requiredSkills: ["Python"],
+    bonusSkills: ["Math", "Algorithms", "Testing"],
+    typicalCycle: "Open year-round",
+    deadlineStatus: "Open / Self-Paced — Check Official Portal",
+    cost: "Free",
+  },
+  {
+    id: "google-step",
+    title: "Google STEP / Early-Career Software Internships",
+    organization: "Google",
+    category: "Internship Program",
+    officialUrl: "https://buildyourfuture.withgoogle.com/programs/step",
+    sourceLabel: "Curated Official Directory",
+    eligibleStages: ["1st Year", "2nd Year"],
+    eligibilitySummary:
+      "Designed specifically for 1st- and 2nd-year bachelor's students studying Computer Science or related technical fields.",
+    requiredSkills: ["Python", "Git"],
+    bonusSkills: ["DSA", "Java", "C++", "TypeScript", "SQL"],
+    typicalCycle: "Regional openings typically Aug–Nov for following summer",
+    deadlineStatus: "Seasonal — Check Official Portal",
+    cost: "Free (Paid Internship)",
+  },
   {
     id: "gsoc",
     title: "Google Summer of Code (GSoC)",
@@ -26,7 +99,7 @@ export const CURATED_OFFICIAL_OPPORTUNITIES: CuratedOpportunity[] = [
     sourceLabel: "Curated Official Directory",
     eligibleStages: ["1st Year", "2nd Year", "3rd Year", "Final Year", "Recent Grad"],
     eligibilitySummary:
-      "Open to university students (18+) and open-source beginners; strong fit for 2nd-year contributors.",
+      "Open to post-secondary students (18+) and open-source beginners; strong target for 1st-year bachelor's contributors.",
     requiredSkills: ["Git", "Python", "TypeScript"],
     bonusSkills: ["Testing", "Docker", "APIs", "Open Source"],
     typicalCycle: "Org announcements ~Feb, applications ~Mar–Apr",
@@ -42,28 +115,12 @@ export const CURATED_OFFICIAL_OPPORTUNITIES: CuratedOpportunity[] = [
     sourceLabel: "Curated Official Directory",
     eligibleStages: ["1st Year", "2nd Year", "3rd Year", "Final Year"],
     eligibilitySummary:
-      "Remote 12-week internship alternative for enrolled students with at least one portfolio code sample.",
-    requiredSkills: ["Git", "TypeScript", "React"],
-    bonusSkills: ["Node.js", "Python", "APIs", "Testing"],
+      "Remote 12-week internship alternative for enrolled university students (including 1st-year builders) with a portfolio code sample.",
+    requiredSkills: ["Git", "HTML/CSS", "Python"],
+    bonusSkills: ["TypeScript", "React", "APIs", "Testing"],
     typicalCycle: "Spring, Summer, and Fall cohorts",
     deadlineStatus: "Rolling / Cohort-Based — Check Official Portal",
     cost: "Free (Educational Stipend)",
-  },
-  {
-    id: "google-step",
-    title: "Google STEP / Early-Career Software Internships",
-    organization: "Google",
-    category: "Internship Program",
-    officialUrl: "https://buildyourfuture.withgoogle.com/programs/step",
-    sourceLabel: "Curated Official Directory",
-    eligibleStages: ["1st Year", "2nd Year"],
-    eligibilitySummary:
-      "Designed specifically for 1st- and 2nd-year undergraduate students studying CS or related technical fields.",
-    requiredSkills: ["Python", "DSA", "Git"],
-    bonusSkills: ["Java", "C++", "TypeScript", "SQL"],
-    typicalCycle: "Regional openings typically Aug–Nov for following summer",
-    deadlineStatus: "Seasonal — Check Official Portal",
-    cost: "Free (Paid Internship)",
   },
   {
     id: "lfx-mentorship",
@@ -74,7 +131,7 @@ export const CURATED_OFFICIAL_OPPORTUNITIES: CuratedOpportunity[] = [
     sourceLabel: "Curated Official Directory",
     eligibleStages: ["2nd Year", "3rd Year", "Final Year", "Recent Grad"],
     eligibilitySummary:
-      "Mentored open-source terms across CNCF, Linux, and cloud-native projects; prior PRs boost acceptance.",
+      "Mentored open-source terms across CNCF, Linux, and cloud-native projects; best suited once you have prior PR experience.",
     requiredSkills: ["Git", "Linux", "APIs"],
     bonusSkills: ["Go", "Docker", "Kubernetes", "Python", "TypeScript"],
     typicalCycle: "Spring, Summer, and Fall terms",
@@ -90,7 +147,7 @@ export const CURATED_OFFICIAL_OPPORTUNITIES: CuratedOpportunity[] = [
     sourceLabel: "Curated Official Directory",
     eligibleStages: ["1st Year", "2nd Year", "3rd Year", "Final Year", "Recent Grad"],
     eligibilitySummary:
-      "Paid remote internships supporting individuals from underrepresented groups in tech; requires contribution period.",
+      "Paid remote internships (18+) supporting underrepresented groups in tech; requires an open-source contribution period.",
     requiredSkills: ["Git", "Python", "HTML/CSS"],
     bonusSkills: ["TypeScript", "React", "Documentation", "Testing"],
     typicalCycle: "May–Aug and Dec–Mar cohorts",
@@ -107,8 +164,8 @@ export const CURATED_OFFICIAL_OPPORTUNITIES: CuratedOpportunity[] = [
     eligibleStages: ["1st Year", "2nd Year", "3rd Year"],
     eligibilitySummary:
       "For verified university students (18+) with at least 1 year remaining before graduation who want to build tech communities.",
-    requiredSkills: ["Git", "Communication"],
-    bonusSkills: ["Markdown", "GitHub Actions", "Public Speaking"],
+    requiredSkills: ["Git", "HTML/CSS"],
+    bonusSkills: ["Markdown", "GitHub Actions", "Communication"],
     typicalCycle: "Applications open twice per year (Feb & Aug)",
     deadlineStatus: "Seasonal — Check Official Portal",
     cost: "Free",
@@ -135,7 +192,6 @@ export function evaluateOpportunities(
 ): EvaluatedOpportunity[] {
   const completedSkills = new Set<string>(profile.skills.map(normalizeSkill));
 
-  // Include skills from completed roadmap milestones as verified progress
   if (roadmap) {
     for (const milestone of roadmap.milestones) {
       if (milestone.status === "completed") {
@@ -196,12 +252,14 @@ export function evaluateOpportunities(
     const bonusRatio =
       opp.bonusSkills.length > 0 ? Math.min(1, bonusMatches / 2) : 0;
 
-    // Slight readiness boost if roadmap covers remaining missing skills
     const plannedCoverage =
       missingSkills.filter((m) => hasMatchingSkill(m, inProgressOrPlannedSkills)).length;
-    const roadmapBoost = missingSkills.length > 0 ? (plannedCoverage / missingSkills.length) * 10 : 0;
+    const roadmapBoost =
+      missingSkills.length > 0 ? (plannedCoverage / missingSkills.length) * 10 : 0;
 
-    const rawScore = Math.round(reqRatio * 70 + bonusRatio * 20 + (isStageEligible ? 10 : 0) + roadmapBoost);
+    const rawScore = Math.round(
+      reqRatio * 70 + bonusRatio * 20 + (isStageEligible ? 10 : 0) + roadmapBoost
+    );
     const readinessScore = Math.max(10, Math.min(100, rawScore));
 
     const readinessLabel: EvaluatedOpportunity["readinessLabel"] =
@@ -211,10 +269,11 @@ export function evaluateOpportunities(
           ? "Building Readiness"
           : "Early Stretch";
 
-    const nextPrepAction =
-      missingSkills.length > 0
+    const nextPrepAction = !isStageEligible
+      ? `Future target (${opp.eligibleStages[0]}+). Build ${opp.requiredSkills.slice(0, 2).join(" & ")} foundations now.`
+      : missingSkills.length > 0
         ? `Close gap in ${missingSkills.slice(0, 2).join(" & ")} before opening cycle (${opp.typicalCycle}).`
-        : `Prepare 1–2 public PRs or project demos and verify current dates on ${opp.organization}'s official portal.`;
+        : `Prepare 1–2 public code samples and verify current dates on ${opp.organization}'s official portal.`;
 
     const eligibilityBadge: EvaluatedOpportunity["eligibilityBadge"] = isStageEligible
       ? "Eligible"

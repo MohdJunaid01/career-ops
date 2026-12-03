@@ -1,12 +1,22 @@
 import { z } from "zod";
 
 export const ACADEMIC_STAGES = [
+  "Class 10",
   "1st Year",
   "2nd Year",
   "3rd Year",
   "Final Year",
   "Recent Grad",
 ] as const;
+
+export const ACADEMIC_STAGE_LABELS: Record<(typeof ACADEMIC_STAGES)[number], string> = {
+  "Class 10": "Class 10 (High School — Stream & Foundations)",
+  "1st Year": "1st Year Bachelor's",
+  "2nd Year": "2nd Year Bachelor's",
+  "3rd Year": "3rd Year Bachelor's",
+  "Final Year": "Final Year Bachelor's",
+  "Recent Grad": "Recent Graduate",
+};
 
 export const BUDGET_TIERS = [
   "$0 / Free only",
@@ -166,12 +176,13 @@ export interface GroundedOpportunityUpdate {
   checkedAt: string;
 }
 
-export const DEMO_SECOND_YEAR_PROFILE: StudentProfile = {
+export const DEMO_FIRST_YEAR_PROFILE: StudentProfile = {
   name: "Aarav (Demo)",
-  stage: "2nd Year",
-  targetGoal: "Land a 2027 open-source fellowship or software engineering internship",
+  stage: "1st Year",
+  targetGoal:
+    "Build core CS foundations and qualify for first-year open-source programs or early internships",
   interests: ["Full-Stack Engineering", "AI/ML Systems", "Developer Tools"],
-  skills: ["Python", "TypeScript", "React", "Git", "SQL", "HTML/CSS"],
+  skills: ["Python", "HTML/CSS", "Git", "SQL", "TypeScript"],
   weeklyHours: 10,
   horizonWeeks: 12,
   budget: "$0 / Free only",

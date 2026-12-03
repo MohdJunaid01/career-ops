@@ -206,9 +206,9 @@ export function computeNextAction(state: PersistedWorkspaceState): ContextualNex
   if (!state.profile) {
     return {
       badge: "Step 1 · Onboarding",
-      title: "Set your student profile and weekly capacity",
+      title: "Set your student stage (Class 10 to Grad) and weekly capacity",
       detail:
-        "Add your academic stage (e.g. 2nd Year), interests, current skills, weekly hours, and budget—or load the 2nd-Year Demo Preset.",
+        "Choose your stage (Class 10 stream exploration, 1st Year Bachelor's, or higher), interests, skills, weekly hours, and budget—or load the 1st-Year Bachelor's Demo Preset.",
       ctaLabel: "Complete Onboarding",
       targetTab: "onboarding",
       urgency: "action",
@@ -216,11 +216,20 @@ export function computeNextAction(state: PersistedWorkspaceState): ContextualNex
   }
 
   if (!state.recommendations) {
+    const isClass10 = state.profile.stage === "Class 10";
     return {
-      badge: "Step 2 · AI Path Discovery",
-      title: `Generate career matches for ${state.profile.stage} (${state.profile.weeklyHours} hrs/wk)`,
-      detail: `Analyze your ${state.profile.skills.length} skills and ${state.profile.budget} constraint to uncover high-fit paths, prerequisites, and exact skill gaps.`,
-      ctaLabel: "Get Career Recommendations",
+      badge: isClass10
+        ? "Step 2 · Class 10 Stream & Subject Guidance"
+        : "Step 2 · AI Path Discovery",
+      title: isClass10
+        ? `Explore Class 10 stream & subject pathways (${state.profile.weeklyHours} hrs/wk)`
+        : `Generate career matches for ${state.profile.stage} (${state.profile.weeklyHours} hrs/wk)`,
+      detail: isClass10
+        ? `Analyze your interests and ${state.profile.budget} constraint to compare Class 11–12 streams, core subjects, and beginner tech tracks.`
+        : `Analyze your ${state.profile.skills.length} skills and ${state.profile.budget} constraint to uncover high-fit paths, prerequisites, and exact skill gaps.`,
+      ctaLabel: isClass10
+        ? "Get Class 10 Stream Guidance"
+        : "Get Career Recommendations",
       targetTab: "recommendations",
       urgency: "action",
     };
