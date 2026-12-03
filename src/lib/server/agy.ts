@@ -16,7 +16,7 @@ import {
 } from "./env";
 import { AgyUpstreamError } from "./error-response";
 
-const AGY_TIMEOUT_MS = 3_000;
+const AGY_TIMEOUT_MS = 60_000;
 const MAX_OUTPUT_BYTES = 256 * 1024;
 
 export const AGY_SANDBOX_SETTINGS = {
@@ -156,7 +156,7 @@ async function runAgyStructured<T>(
     "--effort",
     "low",
     "--print-timeout",
-    "3s",
+    "55s",
     "--settings",
     JSON.stringify(AGY_SANDBOX_SETTINGS),
   ];

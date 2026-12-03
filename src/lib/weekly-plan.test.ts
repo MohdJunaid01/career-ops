@@ -45,17 +45,31 @@ describe("weekly companion", () => {
     expect(decideRevision(replay, "approve")).toBe(replay);
   });
 
-  it("falls back to the same curated recommendations when local agy times out", async () => {
+  it("keeps curated recommendations available during enrichment and after a timeout", async () => {
     vi.resetModules();
-    vi.doMock("./server/env", () => ({ getRuntimeMode: () => "local-agy" }));
-    vi.doMock("./server/agy", () => ({
-      explainRecommendationWithAgy: vi.fn().mockRejectedValue(Object.assign(new Error("Timeout"), { code: "AGY_TIMEOUT" })),
+    vi.doMock("./server/env", async (importOriginal) => ({
+      ...await importOriginal<typeof import("./server/env")>(),
+      getRuntimeMode: () => "local-agy",
     }));
+    let rejectExplanation!: (error: Error) => void;
+    const started = vi.fn(() => new Promise<never>((_, reject) => { rejectExplanation = reject; }));
+    vi.doMock("./server/agy", () => ({ explainRecommendationWithAgy: started }));
     try {
       const { routeRecommendations } = await import("./server/ai-service");
+      const { AgyUpstreamError } = await import("./server/error-response");
+      const { POST } = await import("@/app/api/recommendations/explanation/route");
+      const pending = POST(new Request("http://localhost/api/recommendations/explanation", {
+        method: "POST",
+        body: JSON.stringify(profile),
+      }));
+      await vi.waitFor(() => expect(started).toHaveBeenCalledOnce());
       const result = await routeRecommendations(profile);
       expect(result.recommendations).toEqual(generateDemoRecommendations(profile).recommendations);
       expect(result.provider).toBe("demo");
+      rejectExplanation(new AgyUpstreamError("Timed out", { code: "AGY_TIMEOUT", status: 504 }));
+      const response = await pending;
+      expect(response.status).toBe(504);
+      expect(await response.json()).toMatchObject({ code: "AGY_TIMEOUT" });
     } finally {
       vi.doUnmock("./server/env");
       vi.doUnmock("./server/agy");

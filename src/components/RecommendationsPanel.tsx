@@ -25,6 +25,8 @@ interface RecommendationsPanelProps {
   generatingPathId: string | null;
   errorMessage: string | null;
   onRetryRecommendations: () => Promise<void>;
+  onExplain?: () => Promise<void>;
+  explanationStatus?: "loading" | "unavailable";
   onSelectPath: (path: CareerRecommendation) => Promise<void>;
   onGoOnboarding: () => void;
 }
@@ -37,6 +39,8 @@ export function RecommendationsPanel({
   generatingPathId,
   errorMessage,
   onRetryRecommendations,
+  onExplain,
+  explanationStatus,
   onSelectPath,
   onGoOnboarding,
 }: RecommendationsPanelProps) {
@@ -89,6 +93,25 @@ export function RecommendationsPanel({
               <strong>Optional Antigravity explanation</strong>{" "}
               {recommendations.optionalExplanation.text}
             </p>
+          )}
+          {recommendations && !recommendations.optionalExplanation && onExplain && (
+            <div className="mt-3">
+              <button
+                type="button"
+                className={`min-h-11 rounded-xl border border-white/30 px-3 text-sm text-white ${FOCUS_RING}`}
+                onClick={onExplain}
+                disabled={explanationStatus === "loading"}
+              >
+                {explanationStatus === "loading" ? "Getting Antigravity explanation…" : "Explain top match with Antigravity"}
+              </button>
+              {explanationStatus && (
+                <p role="status" className="mt-2 text-sm text-white/80">
+                  {explanationStatus === "loading"
+                    ? "You can choose a path while the explanation runs."
+                    : "Antigravity explanation unavailable. Your curated paths are ready."}
+                </p>
+              )}
+            </div>
           )}
         </div>
 

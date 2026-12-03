@@ -5,24 +5,12 @@ import type {
   RoadmapPlan,
   StudentProfile,
 } from "../domain-config";
-import { explainRecommendationWithAgy } from "./agy";
 import { generateDemoRecommendations, generateDemoRevision, generateDemoRoadmap } from "./demo";
-import { getRuntimeMode } from "./env";
 
 export async function routeRecommendations(
   profile: StudentProfile,
 ): Promise<RecommendationsResponse> {
-  const curated = generateDemoRecommendations(profile);
-  if (getRuntimeMode() !== "local-agy") return curated;
-  try {
-    const explanation = await explainRecommendationWithAgy(profile, curated.recommendations[0]);
-    return {
-      ...curated,
-      optionalExplanation: explanation,
-    };
-  } catch {
-    return curated;
-  }
+  return generateDemoRecommendations(profile);
 }
 
 export async function routeRoadmap(

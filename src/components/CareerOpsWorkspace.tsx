@@ -106,6 +106,10 @@ export function CareerOpsWorkspace() {
     useState<OpportunitiesView>("jobs");
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [health, setHealth] = useState<HealthStatus | null>(null);
+  const [explanationRequest, setExplanationRequest] = useState<{
+    recommendations: RecommendationsResponse;
+    status: "loading" | "unavailable";
+  } | null>(null);
 
   const [isGeneratingRecs, setIsGeneratingRecs] = useState(false);
   const [generatingPathId, setGeneratingPathId] = useState<string | null>(null);
@@ -252,6 +256,30 @@ export function CareerOpsWorkspace() {
       if (seq === recsSeqRef.current) {
         setIsGeneratingRecs(false);
       }
+    }
+  };
+
+  const handleExplainRecommendations = async () => {
+    const { profile, recommendations } = state;
+    if (!profile || !recommendations || explanationRequest?.status === "loading") return;
+    setExplanationRequest({ recommendations, status: "loading" });
+    try {
+      const response = await fetch("/api/recommendations/explanation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(profile),
+      });
+      if (!response.ok) throw new Error("Explanation unavailable");
+      const { explanation } = await response.json() as {
+        explanation: NonNullable<RecommendationsResponse["optionalExplanation"]>;
+      };
+      setState((current) => current.recommendations !== recommendations ? current : {
+        ...current,
+        recommendations: { ...recommendations, optionalExplanation: explanation },
+      });
+      setExplanationRequest(null);
+    } catch {
+      setExplanationRequest({ recommendations, status: "unavailable" });
     }
   };
 
@@ -873,6 +901,8 @@ export function CareerOpsWorkspace() {
               isGeneratingRecs={isGeneratingRecs}
               generatingPathId={generatingPathId}
               errorMessage={recsError}
+              onExplain={health?.mode === "local-agy" ? handleExplainRecommendations : undefined}
+              explanationStatus={explanationRequest?.recommendations === state.recommendations ? explanationRequest?.status : undefined}
               onRetryRecommendations={() =>
                 state.profile
                   ? fetchRecommendations(state.profile, true, true)

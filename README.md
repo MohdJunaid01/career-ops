@@ -12,7 +12,7 @@ A weekly career companion for students. Load the first-year Engineering preset t
 ## Runtime modes
 
 - **Public Demo Mode** uses curated recommendations and deterministic scheduling immediately. Events and simulated evaluations are labeled.
-- **Local Antigravity CLI** can add a short, separately labeled explanation to the top recommendation. Set `CAREER_OPS_ENABLE_LOCAL_AGY=1` locally and use a signed-in `agy` installation. Schema validation and a three-second process deadline bound it. Failure returns the same curated result.
+- **Local Antigravity CLI** can add a short, separately labeled explanation to the top recommendation. Set `CAREER_OPS_ENABLE_LOCAL_AGY=1` locally and use a signed-in `agy` installation. Request the explanation from Career Paths. The separate request has schema validation and a 60-second process deadline. Curated paths and roadmap selection are available throughout.
 - **Optional Gemini key** supports the existing opportunity grounding capability. Career ranking and schedules use the same deterministic rules.
 
 Disha's pinned source informed the boundaries between scoring, weekly planning, and optional AI. Career Ops keeps its own catalog, scheduling rules, student interface, and tests. [Disha benchmark commit](https://github.com/Amith-Codez/disha-career-gps/tree/e4ec8ce0568bd5a8a14290216b078e0ea1e5cc4f)
@@ -54,5 +54,5 @@ GitHub Actions runs these checks on branch pushes and pull requests.
 | Approval, decline, duplicate approval, and completed work | `weekly-plan.test.ts` ? declines cleanly and accepts a reduction only once while preserving work |
 | Legacy saved profiles | `career-ops.test.ts` ? preserves existing saved 2nd Year profiles lacking domain, milestones, and progress |
 | Approval and reload persistence | `career-ops.test.ts` ? completes a full 1st-year student journey with approval, persistence, and opportunities |
-| CLI timeout fallback | `weekly-plan.test.ts` ? falls back to the same curated recommendations when local agy times out |
+| CLI timeout fallback | `weekly-plan.test.ts` keeps curated recommendations available during enrichment and after a timeout |
 | Path and opportunity coverage | `career-ops.test.ts` ? Class 10 exploration, distinct Medicine and Commerce routes, and the full Engineering journey |
