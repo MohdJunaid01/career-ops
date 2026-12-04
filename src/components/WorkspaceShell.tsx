@@ -18,6 +18,7 @@ import {
 } from "@/lib/domain-config";
 import type { WorkspaceTab } from "@/lib/workspace-state";
 import CareerNavigation from "./CareerNavigation";
+import { Preloader } from "./Preloader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -84,6 +85,7 @@ export function WorkspaceShell({
 
   return (
     <div className="min-h-screen w-full bg-[var(--bg-canvas)] text-[var(--text-primary)]">
+      <Preloader theme={theme} />
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-16 focus:z-50 focus:rounded-md focus:bg-[var(--bg-surface)] focus:px-3 focus:py-2 focus:text-xs"
