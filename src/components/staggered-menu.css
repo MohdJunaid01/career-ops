@@ -152,7 +152,6 @@
   left: 0;
   height: 100%;
   width: 100%;
-  transform: translateX(-100%);
 }
 
 .sm-scope .staggered-menu-panel {
@@ -171,7 +170,6 @@
   overflow-y: auto;
   z-index: 10;
   pointer-events: none;
-  transform: translateX(-100%);
 }
 
 .sm-scope .career-navigation {

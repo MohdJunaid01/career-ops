@@ -90,7 +90,7 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
       preLayerElsRef.current = preLayers;
 
       const offscreen = position === "left" ? -100 : 100;
-      gsap.set([panel, ...preLayers], { xPercent: offscreen });
+      gsap.set([panel, ...preLayers], { x: 0, xPercent: offscreen });
       gsap.set(plusH, { transformOrigin: "50% 50%", rotate: 0 });
       gsap.set(plusV, { transformOrigin: "50% 50%", rotate: 90 });
       gsap.set(icon, { rotate: 0, transformOrigin: "50% 50%" });
@@ -127,6 +127,7 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
       tl.to(
         el,
         {
+          x: 0,
           xPercent: 0,
           duration: reduced ? 0.01 : 0.45,
           ease: "power4.out",
@@ -139,6 +140,7 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
     tl.to(
       panel,
       {
+        x: 0,
         xPercent: 0,
         duration: reduced ? 0.01 : 0.55,
         ease: "power4.out",
@@ -194,6 +196,7 @@ export const StaggeredMenu: React.FC<StaggeredMenuProps> = ({
     const reduced = prefersReducedMotion();
     const offscreen = position === "left" ? -100 : 100;
     closeTweenRef.current = gsap.to([...layers, panel], {
+      x: 0,
       xPercent: offscreen,
       duration: reduced ? 0.01 : 0.3,
       ease: "power3.in",
