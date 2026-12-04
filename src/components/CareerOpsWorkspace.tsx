@@ -41,8 +41,6 @@ const OpportunityRadarPanel = dynamic(
  */
 export function CareerOpsWorkspace() {
   const ws = useCareerOpsWorkspace();
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [agentOpen, setAgentOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -61,20 +59,13 @@ export function CareerOpsWorkspace() {
         activeTab={ws.activeTab}
         runtimeMode={runtimeMode}
         theme={ws.theme}
-        sidebarCollapsed={sidebarCollapsed}
-        mobileDrawerOpen={mobileDrawerOpen}
         agentOpen={agentOpen}
         settingsOpen={settingsOpen}
-        onToggleSidebar={() => setSidebarCollapsed((c) => !c)}
-        onSetMobileDrawerOpen={setMobileDrawerOpen}
         onToggleAgent={() => setAgentOpen((o) => !o)}
         onOpenPalette={() => setPaletteOpen(true)}
         onToggleTheme={ws.toggleTheme}
         onSetSettingsOpen={setSettingsOpen}
-        onNavigateTab={(tab) => {
-          setMobileDrawerOpen(false);
-          ws.navigateToTab(tab);
-        }}
+        onNavigateTab={ws.navigateToTab}
         onBrandClick={() => {
           ws.setShowLanding(true);
           ws.setActiveTab("onboarding");
