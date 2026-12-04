@@ -44,7 +44,7 @@ export function ProjectsTab({
 
   if (!roadmap || milestones.length === 0) {
     return (
-      <div className="rounded-xl border border-white/12 bg-[#050508] p-6 text-center text-sm text-white/65">
+      <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)] p-6 text-center text-sm text-[var(--text-secondary)]">
         Generate a roadmap first to link GitHub project submissions to milestones.
       </div>
     );
@@ -115,14 +115,14 @@ export function ProjectsTab({
 
   return (
     <div className="space-y-6">
-      <div className="border-t border-white/15 pt-4">
+      <div className="border-t border-[var(--border-default)] pt-4">
         <div className="flex items-start gap-3">
-          <FolderGit2 className="mt-0.5 h-5 w-5 shrink-0 text-white" />
+          <FolderGit2 className="mt-0.5 h-5 w-5 shrink-0 text-[var(--text-primary)]" />
           <div>
-            <h3 className="text-base font-semibold text-white">
+            <h3 className="text-base font-semibold text-[var(--text-primary)]">
               Project Submission &amp; Rubric Evaluation
             </h3>
-            <p className="mt-1 text-xs text-white/65">
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">
               Submit a public GitHub repository URL linked to a milestone. Entering a link alone never earns completion—submissions are scored against a 4-criterion rubric (pass ≥ 70/100) using bounded public metadata only.
             </p>
           </div>
@@ -133,7 +133,7 @@ export function ProjectsTab({
             <div>
               <label
                 htmlFor="project-milestone"
-                className="block text-xs font-semibold uppercase tracking-wider text-white/65"
+                className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]"
               >
                 Linked Milestone
               </label>
@@ -141,7 +141,7 @@ export function ProjectsTab({
                 id="project-milestone"
                 value={selectedMilestone.id}
                 onChange={(e) => setMilestoneId(e.target.value)}
-                className={`mt-1.5 w-full rounded-xl border border-white/15 bg-black px-3 py-2 text-xs text-white ${FOCUS_RING}`}
+                className={`mt-1.5 w-full rounded-xl border border-[var(--border-default)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--text-primary)] ${FOCUS_RING}`}
               >
                 {milestones.map((m) => (
                   <option key={m.id} value={m.id}>
@@ -149,7 +149,7 @@ export function ProjectsTab({
                   </option>
                 ))}
               </select>
-              <p className="mt-1 text-[11px] text-white/50">
+              <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
                 Expected deliverable: {selectedMilestone.deliverable}
               </p>
             </div>
@@ -157,7 +157,7 @@ export function ProjectsTab({
             <div>
               <label
                 htmlFor="project-repo-url"
-                className="block text-xs font-semibold uppercase tracking-wider text-white/65"
+                className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]"
               >
                 Public GitHub Repository URL
               </label>
@@ -167,7 +167,7 @@ export function ProjectsTab({
                 value={repoUrl}
                 onChange={(e) => setRepoUrl(e.target.value)}
                 placeholder="https://github.com/owner/repository"
-                className={`mt-1.5 w-full rounded-xl border border-white/15 bg-black px-3 py-2 text-xs text-white placeholder:text-white/35 ${FOCUS_RING}`}
+                className={`mt-1.5 w-full rounded-xl border border-[var(--border-default)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] ${FOCUS_RING}`}
               />
             </div>
           </div>
@@ -175,7 +175,7 @@ export function ProjectsTab({
           <div>
             <label
               htmlFor="project-summary"
-              className="block text-xs font-semibold uppercase tracking-wider text-white/65"
+              className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]"
             >
               Deliverable Summary &amp; Verification Notes
             </label>
@@ -186,14 +186,14 @@ export function ProjectsTab({
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
               placeholder="Explain what you built, how it satisfies the milestone deliverable, and what tests/checks you ran..."
-              className={`mt-1.5 w-full rounded-xl border border-white/15 bg-black px-3 py-2 text-xs text-white placeholder:text-white/35 ${FOCUS_RING}`}
+              className={`mt-1.5 w-full rounded-xl border border-[var(--border-default)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] ${FOCUS_RING}`}
             />
           </div>
 
           {errorMsg && (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-xl border border-dashed border-white/45 bg-[#071329] px-4 py-2.5 text-xs text-white"
+              className="flex items-start gap-2 rounded-xl border border-dashed border-[var(--border-default)] bg-[var(--bg-elevated)] px-4 py-2.5 text-xs text-[var(--text-primary)]"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{errorMsg}</span>
@@ -203,7 +203,7 @@ export function ProjectsTab({
           <button
             type="submit"
             disabled={isEvaluating}
-            className={`inline-flex items-center gap-2 rounded-xl border border-white/35 bg-[#0C2042] px-4 py-2 text-xs font-semibold text-white transition duration-200 hover:border-white/70 disabled:opacity-50 ${FOCUS_RING}`}
+            className={`inline-flex items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--accent-subtle)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] transition duration-200 hover:border-[var(--border-default)] disabled:opacity-50 ${FOCUS_RING}`}
           >
             {isEvaluating ? (
               <>
@@ -222,11 +222,11 @@ export function ProjectsTab({
 
       {/* Evaluated Submissions */}
       <div className="space-y-3">
-        <h4 className="text-sm font-semibold text-white">
+        <h4 className="text-sm font-semibold text-[var(--text-primary)]">
           Evaluated Submissions ({projects.length})
         </h4>
         {projects.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-white/20 bg-[#050508] p-5 text-xs text-white/55">
+          <p className="rounded-xl border border-dashed border-[var(--border-default)] bg-[var(--bg-surface)] p-5 text-xs text-[var(--text-secondary)]">
             No project submissions yet. Submit a GitHub repository URL above to run the rubric evaluation.
           </p>
         ) : (
@@ -235,8 +235,8 @@ export function ProjectsTab({
               key={sub.id}
               className={`rounded-xl border p-5 ${
                 sub.passed
-                  ? "co-focal-panel border-white/35"
-                  : "border-dashed border-white/30 bg-[#050508]"
+                  ? "co-focal-panel border-[var(--border-default)]"
+                  : "border-dashed border-[var(--border-default)] bg-[var(--bg-surface)]"
               }`}
             >
               <div className="flex flex-wrap items-start justify-between gap-2">
@@ -245,56 +245,56 @@ export function ProjectsTab({
                     <span
                       className={`rounded-xl px-2.5 py-0.5 font-bold tabular-nums ${
                         sub.passed
-                          ? "border border-white bg-white text-black"
-                          : "border border-dashed border-white/40 bg-black text-white"
+                          ? "border border-[var(--accent-border)] bg-[var(--cta-bg)] text-[var(--cta-ink)]"
+                          : "border border-dashed border-[var(--border-default)] bg-[var(--bg-canvas)] text-[var(--text-primary)]"
                       }`}
                     >
                       {sub.passed ? "Rubric Passed" : "Needs Revision"} · {sub.totalScore}/100
                     </span>
-                    <span className="rounded-xl border border-white/20 bg-black/60 px-2.5 py-0.5 font-medium text-white/80">
+                    <span className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-canvas)] px-2.5 py-0.5 font-medium text-[var(--text-secondary)]">
                       {sub.evaluationMode === "live-github"
                         ? "Live Public GitHub Metadata"
                         : "Demo Simulated Rubric"}
                     </span>
                   </div>
-                  <h5 className="mt-2 text-sm font-semibold text-white">
+                  <h5 className="mt-2 text-sm font-semibold text-[var(--text-primary)]">
                     {sub.milestoneTitle}
                   </h5>
                   <a
                     href={sub.repoUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={`inline-flex items-center gap-1 text-xs font-medium text-white/80 underline hover:text-white ${FOCUS_RING}`}
+                    className={`inline-flex items-center gap-1 text-xs font-medium text-[var(--text-secondary)] underline hover:text-[var(--text-primary)] ${FOCUS_RING}`}
                   >
                     {sub.repoUrl}
                     <ExternalLink className="h-3 w-3" />
                   </a>
                 </div>
-                <span className="text-[11px] text-white/50">
+                <span className="text-[11px] text-[var(--text-secondary)]">
                   {new Date(sub.evaluatedAt).toLocaleString()}
                 </span>
               </div>
 
-              <p className="mt-2 text-xs text-white/75">{sub.verdictNote}</p>
+              <p className="mt-2 text-xs text-[var(--text-secondary)]">{sub.verdictNote}</p>
 
               <div className="mt-3 grid gap-2 sm:grid-cols-2">
                 {sub.criteria.map((c) => (
                   <div
                     key={c.name}
-                    className="rounded-xl border border-white/12 bg-black/60 p-3 text-xs"
+                    className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-canvas)] p-3 text-xs"
                   >
-                    <div className="flex items-center justify-between font-semibold text-white">
+                    <div className="flex items-center justify-between font-semibold text-[var(--text-primary)]">
                       <span>{c.name}</span>
                       <span className="tabular-nums">
                         {c.score}/{c.maxScore}
                       </span>
                     </div>
-                    <p className="mt-1 text-[11px] text-white/60">{c.feedback}</p>
+                    <p className="mt-1 text-[11px] text-[var(--text-secondary)]">{c.feedback}</p>
                   </div>
                 ))}
               </div>
               {sub.passed && (
-                <div className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-white">
+                <div className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
                   <Check className="h-4 w-4" />
                   Linked milestone &amp; skills credited on Roadmap and Skills matrix.
                 </div>

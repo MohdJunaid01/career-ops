@@ -1,11 +1,30 @@
 ﻿"use client";
 
-import { ArrowRight, RefreshCw } from "lucide-react";
-import type { CareerRecommendation, RecommendationsResponse, StudentProfile } from "@/lib/domain-config";
+import { useState } from "react";
+import { ArrowRight, CheckCircle2, Columns3, RefreshCw, Sparkles } from "lucide-react";
+import {
+  resolveProfileDomain,
+  type CareerRecommendation,
+  type RecommendationsResponse,
+  type StudentProfile,
+} from "@/lib/domain-config";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton, StateNotice } from "@/components/ui/skeleton";
 
 export function RecommendationsPanel({
-  profile, recommendations, selectedPathId, isGeneratingRecs, generatingPathId, errorMessage,
-  onRetryRecommendations, onExplain, explanationStatus, onSelectPath, onGoOnboarding,
+  profile,
+  recommendations,
+  selectedPathId,
+  isGeneratingRecs,
+  generatingPathId,
+  errorMessage,
+  onRetryRecommendations,
+  onExplain,
+  explanationStatus,
+  onSelectPath,
+  onGoOnboarding,
 }: {
   profile: StudentProfile | null;
   recommendations: RecommendationsResponse | null;
@@ -19,92 +38,287 @@ export function RecommendationsPanel({
   onSelectPath: (path: CareerRecommendation) => Promise<void>;
   onGoOnboarding: () => void;
 }) {
+  const [showCompareTable, setShowCompareTable] = useState(false);
+
+  if (!profile) {
+    return (
+      <StateNotice
+        title="Onboarding required"
+        description="Set your academic stage, pathway, and weekly study hours before comparing career paths."
+        action={
+          <Button size="sm" onClick={onGoOnboarding}>
+            Start Onboarding
+          </Button>
+        }
+      />
+    );
+  }
+
+  const domain = resolveProfileDomain(profile.stage, profile.domain);
+
   return (
-    <section className="co-enter">
-      <header className="mb-5">
-        <h1 className="co-heading">Compare career paths</h1>
-        {profile && (
-          <p className="mt-2 text-sm text-white/75">{profile.stage} · {profile.weeklyHours}h per week · {profile.budget}</p>
-        )}
-        {recommendations && (
-          <p className="mt-2 max-w-2xl text-sm text-white/70">Fit reflects your answers and is a guide for comparing options.</p>
-        )}
+    <section className="space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="accent">Career Discovery</Badge>
+            <span className="font-mono text-xs text-[var(--text-muted)]">
+              {profile.stage} · {domain} · {profile.weeklyHours}h/wk · {profile.budget}
+            </span>
+          </div>
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-3xl">
+            Compare Career Paths
+          </h1>
+          <p className="mt-1 max-w-2xl text-sm text-[var(--text-secondary)]">
+            {recommendations
+              ? recommendations.studentSummary
+              : "Evaluating fit scores, prerequisites, and skill gaps for your profile."}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {recommendations && (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => setShowCompareTable((v) => !v)}
+            >
+              <Columns3 className="h-3.5 w-3.5" />
+              {showCompareTable ? "Card View" : "Comparison Matrix"}
+            </Button>
+          )}
+          <Button
+            size="sm"
+            variant="secondary"
+            loading={isGeneratingRecs}
+            onClick={onRetryRecommendations}
+          >
+            {!isGeneratingRecs && <RefreshCw className="h-3.5 w-3.5" />}
+            {recommendations ? "Re-analyze" : "Generate Paths"}
+          </Button>
+        </div>
       </header>
 
-      {!profile && <button type="button" className="co-primary" onClick={onGoOnboarding}>Set up your plan</button>}
-      {isGeneratingRecs && <p role="status" className="text-sm text-white/80">Comparing paths…</p>}
-      {errorMessage && <p role="alert" className="mb-2 text-sm">{errorMessage}</p>}
-      {profile && !isGeneratingRecs && (errorMessage || !recommendations) && (
-        <button type="button" className="co-quiet" onClick={onRetryRecommendations}><RefreshCw size={15} /> {errorMessage ? "Retry" : "Generate recommendations"}</button>
+      {errorMessage && (
+        <StateNotice
+          tone="error"
+          title="Recommendation request failed"
+          description={errorMessage}
+          action={
+            <Button size="sm" variant="secondary" onClick={onRetryRecommendations}>
+              Retry
+            </Button>
+          }
+        />
       )}
-      {recommendations && (
-        <>
-          <table className="mb-5 w-full table-fixed text-left text-sm md:hidden">
-            <caption className="mb-2 text-left text-white/70">All paths have free learning resources</caption>
-            <thead className="border-b border-white/15 text-xs text-white/70"><tr>
-              <th scope="col" className="py-2 font-medium">Path</th>
-              <th scope="col" className="w-14 text-right font-medium">Weeks</th>
-              <th scope="col" className="w-12 text-right font-medium">Fit</th>
-            </tr></thead>
-            <tbody className="divide-y divide-white/10">
-              {recommendations.recommendations.map((rec) => (
-                <tr key={rec.id}>
-                  <th scope="row" className="py-2 pr-2 font-normal"><a className="underline decoration-white/35 underline-offset-4" href={`#path-${rec.id}`}>{rec.title}</a></th>
-                  <td className="text-right tabular-nums">{rec.estimatedWeeksToReady}</td>
-                  <td className="text-right tabular-nums">{rec.fitScore}/100</td>
+
+      {isGeneratingRecs && !recommendations && (
+        <div className="grid gap-4 md:grid-cols-3">
+          {[1, 2, 3].map((idx) => (
+            <Card key={idx} className="p-5 space-y-3">
+              <Skeleton className="h-4 w-20" />
+              <Skeleton className="h-6 w-3/4" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-24 w-full" />
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {recommendations && showCompareTable && (
+        <Card className="overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[640px] text-left text-xs">
+              <thead className="border-b border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]">
+                <tr>
+                  <th className="px-4 py-3 font-semibold">Pathway</th>
+                  <th className="px-4 py-3 font-semibold">Fit Score</th>
+                  <th className="px-4 py-3 font-semibold">Time to Ready</th>
+                  <th className="px-4 py-3 font-semibold">Prerequisites</th>
+                  <th className="px-4 py-3 font-semibold">Key Gaps</th>
+                  <th className="px-4 py-3 text-right font-semibold">Action</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="grid gap-x-6 gap-y-5 md:grid-cols-3">
-            {recommendations.recommendations.map((rec) => (
-              <article key={rec.id} id={`path-${rec.id}`} className="grid min-w-0 content-start gap-3 border-t border-white/10 pt-3 md:row-span-6 md:grid-rows-subgrid">
-                <header>
-                  <p className="text-sm font-medium text-white/75">{rec.fitScore}/100 fit{selectedPathId === rec.id ? " · Current path" : ""}</p>
-                  <h2 className="mt-1 text-xl font-semibold leading-tight tracking-tight">{rec.title}</h2>
-                  <p className="mt-1 text-sm text-white/70">{rec.tagline}</p>
-                </header>
-                <button type="button" className="co-primary w-full self-start" disabled={Boolean(generatingPathId)} onClick={() => onSelectPath(rec)}>
-                  {generatingPathId === rec.id ? "Building roadmap…" : selectedPathId === rec.id ? "Open current plan" : "Choose Path & Build Roadmap"} <ArrowRight size={15} />
-                </button>
-                <div className="border-t border-white/12 pt-2">
-                  <h3 className="text-sm font-semibold">Why it fits</h3>
-                  <p className="mt-1 text-sm text-white/75">{rec.reasons[0]}</p>
-                </div>
-                <dl className="hidden grid-cols-2 gap-3 border-t border-white/10 pt-2 text-sm md:grid">
-                  <div><dt className="font-semibold">Time</dt><dd className="mt-1 text-white/75">About {rec.estimatedWeeksToReady} weeks</dd></div>
-                  <div><dt className="font-semibold">Cost</dt><dd className="mt-1 text-white/75">Free learning resources available</dd></div>
-                </dl>
-                <div className="border-t border-white/12 pt-2">
-                  <h3 className="text-sm font-semibold">Prerequisites</h3>
-                  <ul className="mt-1 space-y-1 text-sm text-white/75">
-                    {rec.prerequisites.map((item, index) => <li key={index}>{item}</li>)}
-                  </ul>
-                </div>
-                <div className="border-t border-white/12 pt-2">
-                  <h3 className="text-sm font-semibold">Trade-offs and skills to build</h3>
-                  <ul className="mt-1 space-y-1 text-sm text-white/75">{rec.gaps.map((gap, index) => <li key={index}>{gap}</li>)}</ul>
-                </div>
-              </article>
-            ))}
+              </thead>
+              <tbody className="divide-y divide-[var(--border-subtle)]">
+                {recommendations.recommendations.map((rec) => {
+                  const isSelected = selectedPathId === rec.id;
+                  return (
+                    <tr key={rec.id} className="hover:bg-[var(--bg-hover)]">
+                      <td className="px-4 py-3 font-medium text-[var(--text-primary)]">
+                        {rec.title}
+                      </td>
+                      <td className="px-4 py-3 font-mono font-semibold text-[var(--accent-bright)]">
+                        {rec.fitScore}/100
+                      </td>
+                      <td className="px-4 py-3 font-mono text-[var(--text-secondary)]">
+                        ~{rec.estimatedWeeksToReady} wks
+                      </td>
+                      <td className="px-4 py-3 text-[var(--text-secondary)]">
+                        {rec.prerequisites[0]}
+                      </td>
+                      <td className="px-4 py-3 text-[var(--text-secondary)]">
+                        {rec.gaps[0]}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <Button
+                          size="sm"
+                          variant={isSelected ? "secondary" : "primary"}
+                          loading={generatingPathId === rec.id}
+                          onClick={() => onSelectPath(rec)}
+                        >
+                          {isSelected ? "Open Plan" : "Choose"}
+                        </Button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
-          {profile?.stage === "Class 10" && <a className="mt-4 inline-block text-sm underline" href="https://cbseacademic.nic.in/curriculum_2027.html">CBSE senior secondary curriculum</a>}
-          <div className="mt-5 border-t border-white/15 pt-3">
+        </Card>
+      )}
+
+      {recommendations && !showCompareTable && (
+        <div className="grid gap-4 lg:grid-cols-3">
+          {recommendations.recommendations.map((rec, idx) => {
+            const isSelected = selectedPathId === rec.id;
+            const isBuilding = generatingPathId === rec.id;
+            return (
+              <Card
+                key={rec.id}
+                className={`flex flex-col justify-between transition-colors ${
+                  isSelected
+                    ? "border-[var(--accent-border)] ring-1 ring-[var(--accent-border)]"
+                    : "hover:border-[var(--border-default)]"
+                }`}
+              >
+                <div>
+                  <CardHeader>
+                    <div className="flex items-center justify-between gap-2">
+                      <Badge variant={idx === 0 ? "accent" : "neutral"}>
+                        {rec.fitScore}/100 Fit {idx === 0 ? "· Top Match" : ""}
+                      </Badge>
+                      <span className="font-mono text-[11px] text-[var(--text-muted)]">
+                        ~{rec.estimatedWeeksToReady} wks
+                      </span>
+                    </div>
+                    <CardTitle className="mt-2 text-lg leading-snug">
+                      {rec.title}
+                    </CardTitle>
+                    <CardDescription className="text-xs leading-relaxed">
+                      {rec.tagline}
+                    </CardDescription>
+                  </CardHeader>
+
+                  <CardContent className="space-y-4">
+                    <div className="flex flex-wrap gap-1.5">
+                      {rec.targetRoles.map((role) => (
+                        <Badge key={role} variant="neutral">
+                          {role}
+                        </Badge>
+                      ))}
+                    </div>
+
+                    <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-3">
+                      <h4 className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                        Compatibility Reasons
+                      </h4>
+                      <ul className="space-y-1 text-xs text-[var(--text-secondary)]">
+                        {rec.reasons.map((r, i) => (
+                          <li key={i} className="flex items-start gap-1.5">
+                            <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-bright)]" />
+                            <span>{r}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-3">
+                      <h4 className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                        Prerequisites
+                      </h4>
+                      <ul className="list-disc space-y-1 pl-4 text-xs text-[var(--text-secondary)]">
+                        {rec.prerequisites.map((p, i) => (
+                          <li key={i}>{p}</li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-3">
+                      <h4 className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+                        Skills to Build
+                      </h4>
+                      <ul className="list-disc space-y-1 pl-4 text-xs text-[var(--text-secondary)]">
+                        {rec.gaps.map((g, i) => (
+                          <li key={i}>{g}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  </CardContent>
+                </div>
+
+                <div className="p-5 pt-2">
+                  <Button
+                    className="w-full"
+                    variant={isSelected ? "secondary" : "primary"}
+                    disabled={Boolean(generatingPathId)}
+                    loading={isBuilding}
+                    onClick={() => onSelectPath(rec)}
+                  >
+                    {isBuilding
+                      ? "Building Roadmap..."
+                      : isSelected
+                        ? "Open Current Plan"
+                        : "Choose Path & Build Roadmap"}
+                    {!isBuilding && <ArrowRight className="h-4 w-4" />}
+                  </Button>
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+
+      {recommendations && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 text-xs">
+          <div className="flex flex-wrap items-center gap-2 text-[var(--text-secondary)]">
+            <Sparkles className="h-4 w-4 text-[var(--accent-bright)]" />
             {recommendations.optionalExplanation ? (
-              <p className="text-sm text-white/80"><strong>Optional Antigravity explanation</strong> · {recommendations.optionalExplanation.text}</p>
-            ) : onExplain && (
-              <>
-                <button type="button" className="co-quiet" onClick={onExplain} disabled={explanationStatus === "loading"}>
-                  {explanationStatus === "loading" ? "Getting Antigravity explanation…" : "Explain top match with Antigravity"}
-                </button>
-                {explanationStatus && <p role="status" className="text-sm text-white/75">{explanationStatus === "loading"
-                  ? "You can choose a path while the explanation runs."
-                  : "Antigravity explanation unavailable. Your curated paths are ready."}</p>}
-              </>
+              <span>
+                <strong className="text-[var(--text-primary)]">
+                  Antigravity explanation:
+                </strong>{" "}
+                {recommendations.optionalExplanation.text}
+              </span>
+            ) : (
+              <span>
+                Fit scores use deterministic heuristics on your stage, domain, interests, and hours.
+              </span>
             )}
-            {!errorMessage && <button type="button" className="co-quiet text-white/70" onClick={onRetryRecommendations} disabled={isGeneratingRecs}>Refresh paths</button>}
           </div>
-        </>
+          <div className="flex items-center gap-2">
+            {profile.stage === "Class 10" && (
+              <a
+                href="https://cbseacademic.nic.in/curriculum_2027.html"
+                target="_blank"
+                rel="noreferrer"
+                className="font-medium text-[var(--accent-bright)] underline underline-offset-4"
+              >
+                CBSE Curriculum
+              </a>
+            )}
+            {onExplain && !recommendations.optionalExplanation && (
+              <Button
+                size="sm"
+                variant="secondary"
+                loading={explanationStatus === "loading"}
+                onClick={onExplain}
+              >
+                Explain top match (Local AI)
+              </Button>
+            )}
+          </div>
+        </div>
       )}
     </section>
   );

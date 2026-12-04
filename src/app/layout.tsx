@@ -1,26 +1,36 @@
 import type { Metadata } from "next";
-import { Instrument_Sans, JetBrains_Mono } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
-const instrumentSans = Instrument_Sans({
+const geistSans = Geist({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  variable: "--font-instrument-sans",
+  variable: "--font-geist-sans",
   display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const geistMono = Geist_Mono({
   subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-jetbrains-mono",
+  variable: "--font-geist-mono",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Career Ops — Student Career Intelligence & Adaptive Roadmaps",
+  title: "Career Ops — AI-Native Student Career Operating System",
   description:
-    "Structured onboarding from Class 10 through university, adaptive skill-tree roadmaps, project & certificate verification, and official Opportunity Radar.",
+    "Personal career operating system for students: adaptive weekly study schedules, interactive skill roadmaps, digital twin readiness, and curated opportunity discovery.",
 };
+
+const themeInitScript = `
+(() => {
+  try {
+    const stored = localStorage.getItem('careerops.theme.v1');
+    const theme = stored === 'light' || stored === 'dark' ? stored : 'dark';
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+    document.documentElement.classList.toggle('light', theme === 'light');
+  } catch {}
+})();
+`;
 
 export default function RootLayout({
   children,
@@ -28,8 +38,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${instrumentSans.variable} ${jetbrainsMono.variable}`}>
-      <body className="min-h-screen bg-[#000000] font-sans text-[#eef0f5] antialiased selection:bg-[#0c2042] selection:text-white">
+    <html
+      lang="en"
+      data-theme="dark"
+      className={`dark ${geistSans.variable} ${geistMono.variable}`}
+      suppressHydrationWarning
+    >
+      <body className="min-h-screen bg-[var(--bg-canvas)] font-sans text-[var(--text-primary)] antialiased selection:bg-[var(--accent-subtle)] selection:text-[var(--text-primary)]">
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
         {children}
       </body>
     </html>

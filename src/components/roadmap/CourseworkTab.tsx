@@ -76,56 +76,56 @@ export function CourseworkTab({
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 border-t border-white/15 pt-4 sm:grid-cols-4">
+      <div className="grid gap-4 border-t border-[var(--border-default)] pt-4 sm:grid-cols-4">
         <div>
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-white/55">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
             GPA ({summary.scaleName})
           </div>
-          <div className="mt-1 text-2xl font-bold tabular-nums text-white">
+          <div className="mt-1 text-2xl font-bold tabular-nums text-[var(--text-primary)]">
             {summary.courseCount > 0 ? `${summary.gpa.toFixed(2)} / 4.00` : "—"}
           </div>
         </div>
         <div>
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-white/55">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
             Total Credits
           </div>
-          <div className="mt-1 text-2xl font-bold tabular-nums text-white">
+          <div className="mt-1 text-2xl font-bold tabular-nums text-[var(--text-primary)]">
             {summary.totalCredits}
           </div>
         </div>
         <div>
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-white/55">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
             Coursework Load
           </div>
-          <div className="mt-1 text-2xl font-bold tabular-nums text-white">
+          <div className="mt-1 text-2xl font-bold tabular-nums text-[var(--text-primary)]">
             {summary.totalCourseworkHours} hrs/wk
           </div>
         </div>
         <div>
-          <div className="text-[11px] font-semibold uppercase tracking-wider text-white/55">
+          <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
             Suggested Career Ops Hrs
           </div>
-          <div className="mt-1 text-2xl font-bold tabular-nums text-white">
+          <div className="mt-1 text-2xl font-bold tabular-nums text-[var(--text-primary)]">
             {summary.suggestedCareerOpsHours} hrs/wk
           </div>
         </div>
       </div>
 
       {/* Sync Weekly Hours through Existing Approval Flow */}
-      <div className="border-y border-white/15 py-4">
+      <div className="border-y border-[var(--border-default)] py-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h3 className="flex items-center gap-2 text-sm font-semibold text-white">
+            <h3 className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
               <Clock className="h-4 w-4" />
               Sync Weekly Roadmap Availability from Coursework Load
             </h3>
-            <p className="mt-1 text-xs text-white/70">
+            <p className="mt-1 text-xs text-[var(--text-secondary)]">
               Weekly study budget ({weeklyStudyCap} hrs/wk) minus coursework ({summary.totalCourseworkHours} hrs/wk) leaves{" "}
               <strong>{summary.suggestedCareerOpsHours} hrs/wk</strong> for Career Ops. Routes through the approval gate—completed milestones stay locked.
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-3">
-            <label className="text-xs font-medium text-white/80">
+            <label className="text-xs font-medium text-[var(--text-secondary)]">
               Study Cap: {weeklyStudyCap}h
               <input
                 type="range"
@@ -149,7 +149,7 @@ export function CourseworkTab({
                   `Synced from coursework load (${summary.totalCourseworkHours}h/wk across ${courses.length} subjects)`
                 )
               }
-              className={`rounded-xl border border-white/35 bg-black/70 px-3.5 py-2 text-xs font-semibold text-white hover:border-white/70 disabled:cursor-not-allowed disabled:opacity-45 ${FOCUS_RING}`}
+              className={`rounded-xl border border-[var(--border-default)] bg-[var(--bg-canvas)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--border-default)] disabled:cursor-not-allowed disabled:opacity-45 ${FOCUS_RING}`}
             >
               {isProposingRevision
                 ? "Drafting..."
@@ -160,16 +160,16 @@ export function CourseworkTab({
       </div>
 
       {/* Subjects & Grades Table */}
-      <div className="border-t border-white/15 pt-4">
+      <div className="border-t border-[var(--border-default)] pt-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="flex items-center gap-2 text-base font-semibold text-white">
+          <h3 className="flex items-center gap-2 text-base font-semibold text-[var(--text-primary)]">
             <BookOpen className="h-4 w-4" />
             Subjects, Credits &amp; Grades ({summary.scaleName})
           </h3>
           <button
             type="button"
             onClick={handleLoadStarterCourses}
-            className={`inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-[#071329] px-3 py-1.5 text-xs font-semibold text-white hover:border-white/55 ${FOCUS_RING}`}
+            className={`inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--border-default)] ${FOCUS_RING}`}
           >
             <Sparkles className="h-3.5 w-3.5" />
             Load Starter {resolveProfileDomain(profile.stage, profile.domain)} Courses
@@ -183,7 +183,7 @@ export function CourseworkTab({
             placeholder="Code (CS-101)"
             value={code}
             onChange={(e) => setCode(e.target.value)}
-            className={`rounded-xl border border-white/15 bg-black px-3 py-2 text-xs text-white placeholder:text-white/35 ${FOCUS_RING}`}
+            className={`rounded-xl border border-[var(--border-default)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] ${FOCUS_RING}`}
           />
           <input
             type="text"
@@ -191,7 +191,7 @@ export function CourseworkTab({
             placeholder="Subject title..."
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className={`rounded-xl border border-white/15 bg-black px-3 py-2 text-xs text-white placeholder:text-white/35 sm:col-span-2 ${FOCUS_RING}`}
+            className={`rounded-xl border border-[var(--border-default)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-secondary)] sm:col-span-2 ${FOCUS_RING}`}
           />
           <input
             type="number"
@@ -201,13 +201,13 @@ export function CourseworkTab({
             value={credits}
             onChange={(e) => setCredits(Number(e.target.value))}
             aria-label="Credits"
-            className={`rounded-xl border border-white/15 bg-black px-3 py-2 text-xs text-white ${FOCUS_RING}`}
+            className={`rounded-xl border border-[var(--border-default)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--text-primary)] ${FOCUS_RING}`}
           />
           <select
             value={grade}
             onChange={(e) => setGrade(e.target.value as CourseLetterGrade)}
             aria-label="Grade"
-            className={`rounded-xl border border-white/15 bg-black px-3 py-2 text-xs text-white ${FOCUS_RING}`}
+            className={`rounded-xl border border-[var(--border-default)] bg-[var(--bg-canvas)] px-3 py-2 text-xs text-[var(--text-primary)] ${FOCUS_RING}`}
           >
             {GRADES.map((g) => (
               <option key={g} value={g}>
@@ -223,11 +223,11 @@ export function CourseworkTab({
               value={weeklyHours}
               onChange={(e) => setWeeklyHours(Number(e.target.value))}
               aria-label="Weekly Hours"
-              className={`w-16 rounded-xl border border-white/15 bg-black px-2 py-2 text-xs text-white ${FOCUS_RING}`}
+              className={`w-16 rounded-xl border border-[var(--border-default)] bg-[var(--bg-canvas)] px-2 py-2 text-xs text-[var(--text-primary)] ${FOCUS_RING}`}
             />
             <button
               type="submit"
-              className={`inline-flex flex-1 items-center justify-center gap-1 rounded-xl border border-white/35 bg-[#0C2042] px-3 py-2 text-xs font-semibold text-white hover:border-white/70 ${FOCUS_RING}`}
+              className={`inline-flex flex-1 items-center justify-center gap-1 rounded-xl border border-[var(--border-default)] bg-[var(--accent-subtle)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--border-default)] ${FOCUS_RING}`}
             >
               <Plus className="h-3.5 w-3.5" />
               Add
@@ -236,14 +236,14 @@ export function CourseworkTab({
         </form>
 
         {courses.length === 0 ? (
-          <p className="mt-4 rounded-xl border border-dashed border-white/20 bg-black/60 p-4 text-xs text-white/55">
+          <p className="mt-4 rounded-xl border border-dashed border-[var(--border-default)] bg-[var(--bg-canvas)] p-4 text-xs text-[var(--text-secondary)]">
             No courses added yet. Add your subjects above or load starter sample courses for {profile.domain ?? "Engineering"}.
           </p>
         ) : (
           <div className="mt-4 overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-white/15 text-white/55">
+                <tr className="border-b border-[var(--border-default)] text-[var(--text-secondary)]">
                   <th className="py-2 pr-3">Code</th>
                   <th className="py-2 pr-3">Subject</th>
                   <th className="py-2 pr-3">Credits</th>
@@ -254,14 +254,14 @@ export function CourseworkTab({
               </thead>
               <tbody>
                 {courses.map((c) => (
-                  <tr key={c.id} className="border-b border-white/10 text-white/85">
-                    <td className="py-2.5 pr-3 font-semibold text-white">
+                  <tr key={c.id} className="border-b border-[var(--border-default)] text-[var(--text-secondary)]">
+                    <td className="py-2.5 pr-3 font-semibold text-[var(--text-primary)]">
                       {c.code}
                     </td>
                     <td className="py-2.5 pr-3">
                       {c.title}
                       {c.isStarterSample && (
-                        <span className="ml-2 rounded-xl border border-dashed border-white/35 bg-black px-1.5 py-0.5 text-[10px] font-medium text-white/75">
+                        <span className="ml-2 rounded-xl border border-dashed border-[var(--border-default)] bg-[var(--bg-canvas)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-secondary)]">
                           Starter Sample
                         </span>
                       )}
@@ -274,7 +274,7 @@ export function CourseworkTab({
                         onChange={(e) =>
                           handleGradeChange(c.id, e.target.value as CourseLetterGrade)
                         }
-                        className={`rounded-xl border border-white/20 bg-black px-2 py-1 text-xs text-white ${FOCUS_RING}`}
+                        className={`rounded-xl border border-[var(--border-default)] bg-[var(--bg-canvas)] px-2 py-1 text-xs text-[var(--text-primary)] ${FOCUS_RING}`}
                       >
                         {GRADES.map((g) => (
                           <option key={g} value={g}>
@@ -289,7 +289,7 @@ export function CourseworkTab({
                         type="button"
                         onClick={() => handleDeleteCourse(c.id)}
                         aria-label={`Remove ${c.title}`}
-                        className={`rounded-xl p-1 text-white/60 hover:bg-white/10 hover:text-white ${FOCUS_RING}`}
+                        className={`rounded-xl p-1 text-[var(--text-secondary)] hover:bg-[var(--cta-bg)]/10 hover:text-[var(--text-primary)] ${FOCUS_RING}`}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>

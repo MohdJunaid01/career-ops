@@ -27,16 +27,16 @@ export function SkillsEvidenceTab({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/15 pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-default)] pt-4">
         <div>
-          <h3 className="text-base font-semibold text-white">
+          <h3 className="text-base font-semibold text-[var(--text-primary)]">
             Required Skills &amp; Evidence Matrix
           </h3>
-          <p className="mt-0.5 text-xs text-white/60">
+          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
             Skills become Verified via onboarding baseline, completed milestones, rubric-passing projects, or confirmed certificates.
           </p>
         </div>
-        <span className="rounded-xl border border-white/30 bg-[#0C2042] px-3 py-1 text-xs font-semibold tabular-nums text-white">
+        <span className="rounded-xl border border-[var(--border-default)] bg-[var(--accent-subtle)] px-3 py-1 text-xs font-semibold tabular-nums text-[var(--text-primary)]">
           {verified} / {skills.length} Verified
         </span>
       </div>
@@ -47,21 +47,21 @@ export function SkillsEvidenceTab({
             key={item.skill}
             className={`rounded-xl border p-4 transition duration-200 ${
               item.status === "verified"
-                ? "co-surface-panel border-white/30"
+                ? "co-surface-panel border-[var(--border-default)]"
                 : item.status === "in_progress"
-                  ? "border-white/20 bg-[#071329]/50"
-                  : "border-dashed border-white/20 bg-[#050508]"
+                  ? "border-[var(--border-default)] bg-[var(--bg-elevated)]/50"
+                  : "border-dashed border-[var(--border-default)] bg-[var(--bg-surface)]"
             }`}
           >
             <div className="flex items-center justify-between gap-2">
-              <h4 className="text-sm font-semibold text-white">{item.skill}</h4>
+              <h4 className="text-sm font-semibold text-[var(--text-primary)]">{item.skill}</h4>
               <span
                 className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-0.5 text-[11px] font-semibold ${
                   item.status === "verified"
-                    ? "border border-white bg-white text-black"
+                    ? "border border-[var(--accent-border)] bg-[var(--cta-bg)] text-[var(--cta-ink)]"
                     : item.status === "in_progress"
-                      ? "border border-white/40 bg-[#0C2042] text-white"
-                      : "border border-dashed border-white/30 bg-black text-white/65"
+                      ? "border border-[var(--border-default)] bg-[var(--accent-subtle)] text-[var(--text-primary)]"
+                      : "border border-dashed border-[var(--border-default)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]"
                 }`}
               >
                 {item.status === "verified" ? (
@@ -79,7 +79,7 @@ export function SkillsEvidenceTab({
               </span>
             </div>
 
-            <ul className="mt-2.5 space-y-1 text-xs text-white/70">
+            <ul className="mt-2.5 space-y-1 text-xs text-[var(--text-secondary)]">
               {item.sources.map((src, idx) => (
                 <li key={idx}>• {src}</li>
               ))}

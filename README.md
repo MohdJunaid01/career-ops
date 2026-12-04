@@ -19,8 +19,11 @@ The study-planner interface was refined using [Unslop by Damir Sokolovsky](https
 ### This Week Study Planner
 ![This Week Study Planner](docs/screenshots/this-week.png)
 
-### Interactive Roadmap & Skill Tree
+### Interactive Roadmap & Skill Tree (React Flow)
 ![Roadmap Skill Tree](docs/screenshots/roadmap.png)
+
+### Student Digital Twin
+![Student Digital Twin](docs/screenshots/digital-twin.png)
 
 ## Approach and Logic
 

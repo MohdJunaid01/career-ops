@@ -1,22 +1,63 @@
 ﻿"use client";
 
-import { useRef, useState } from "react";
-import { ArrowUpRight } from "lucide-react";
-import { resolveProfileDomain, type CareerDomain, type GroundedOpportunityUpdate, type RoadmapPlan, type StudentProfile } from "@/lib/domain-config";
+import { useState } from "react";
+import {
+  Bookmark,
+  Check,
+  ExternalLink,
+  Globe,
+  Lock,
+} from "lucide-react";
+import {
+  resolveProfileDomain,
+  type CareerDomain,
+  type GroundedOpportunityUpdate,
+  type RoadmapPlan,
+  type StudentProfile,
+} from "@/lib/domain-config";
 import { evaluateOpportunities, SAMPLE_EVENTS } from "@/lib/opportunities";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { StateNotice } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export type OpportunitiesView = "events" | "jobs";
+
 type DomainFilter = "recommended" | "all" | Exclude<CareerDomain, "Exploring">;
-const views = [{ id: "jobs", label: "Jobs & Internships" }, { id: "events", label: "Events" }] as const;
+
+function matchesDomainFilter(
+  itemDomain: Exclude<CareerDomain, "Exploring">,
+  domainFilter: DomainFilter,
+  profileDomain: CareerDomain
+): boolean {
+  if (domainFilter === "all") return true;
+  if (domainFilter === "recommended") {
+    return profileDomain === "Exploring" ? true : itemDomain === profileDomain;
+  }
+  return itemDomain === domainFilter;
+}
 
 export function OpportunityRadarPanel({
-  profile, roadmap, activeView, onViewChange, geminiConfigured, isCheckingLive, liveStatusNote,
-  groundedUpdates, onCheckLiveDeadlines, onGoOnboarding,
+  profile,
+  roadmap,
+  activeView,
+  onViewChange,
+  savedIds,
+  onToggleSave,
+  geminiConfigured,
+  isCheckingLive,
+  liveStatusNote,
+  groundedUpdates,
+  onCheckLiveDeadlines,
+  onGoOnboarding,
 }: {
   profile: StudentProfile | null;
   roadmap: RoadmapPlan | null;
   activeView: OpportunitiesView;
   onViewChange: (view: OpportunitiesView) => void;
+  savedIds: string[];
+  onToggleSave: (opportunityId: string) => void;
   geminiConfigured: boolean;
   isCheckingLive: boolean;
   liveStatusNote: string | null;
@@ -25,91 +66,319 @@ export function OpportunityRadarPanel({
   onGoOnboarding: () => void;
 }) {
   const [domainFilter, setDomainFilter] = useState<DomainFilter>("recommended");
-  const [eventType, setEventType] = useState("All");
-  const [eventStage, setEventStage] = useState("All");
-  const refs = useRef<Partial<Record<OpportunitiesView, HTMLButtonElement | null>>>({});
-  const domain = profile ? resolveProfileDomain(profile.stage, profile.domain) : "Exploring";
-  const matches = (value: CareerDomain) => domainFilter === "all"
-    || (domainFilter === "recommended" ? domain === "Exploring" || domain === value : domainFilter === value);
-  const jobs = profile ? evaluateOpportunities(profile, roadmap).filter((item) => matches(item.domain)) : [];
-  const events = SAMPLE_EVENTS.filter((item) => matches(item.domain)
-    && (eventType === "All" || item.eventType === eventType)
-    && (eventStage === "All" || (eventStage === "Class 10"
-      ? item.eligibleStages.includes("Class 10") : item.eligibleStages.some((stage) => stage !== "Class 10"))));
+  const [savedOnly, setSavedOnly] = useState(false);
+  const [eventTypeFilter, setEventTypeFilter] = useState<
+    "All" | "Hackathon" | "Ideathon" | "Case Challenge"
+  >("All");
+  const [eventStageFilter, setEventStageFilter] = useState<
+    "All" | "Class 10" | "Bachelor's"
+  >("All");
+
+  if (!profile) {
+    return (
+      <StateNotice
+        title="Onboarding required"
+        description="Set your academic stage and domain to unlock personalized eligibility checks and curated opportunities."
+        action={
+          <Button size="sm" onClick={onGoOnboarding}>
+            Start Onboarding
+          </Button>
+        }
+      />
+    );
+  }
+
+  const profileDomain = resolveProfileDomain(profile.stage, profile.domain);
+  const savedSet = new Set(savedIds);
+
+  const filteredEvents = SAMPLE_EVENTS.filter((ev) => {
+    if (!matchesDomainFilter(ev.domain, domainFilter, profileDomain)) return false;
+    if (eventTypeFilter !== "All" && ev.eventType !== eventTypeFilter) return false;
+    if (eventStageFilter === "Class 10") return ev.eligibleStages.includes("Class 10");
+    if (eventStageFilter === "Bachelor's")
+      return ev.eligibleStages.some((s) => s !== "Class 10");
+    return true;
+  });
+
+  const allOpportunities = evaluateOpportunities(profile, roadmap);
+  const filteredJobs = allOpportunities.filter((opp) => {
+    if (!matchesDomainFilter(opp.domain, domainFilter, profileDomain)) return false;
+    if (savedOnly && !savedSet.has(opp.id)) return false;
+    return true;
+  });
 
   return (
-    <section className="co-enter">
-      <h1 className="co-heading">Opportunities</h1>
-      <div className="mt-4 flex flex-wrap items-end justify-between gap-3 border-b border-white/15">
-        <div role="tablist" aria-label="Opportunity types" className="flex flex-wrap gap-4">
-          {views.map(({ id, label }) => <button key={id} ref={(el) => { refs.current[id] = el; }} id={`opp-tab-${id}`}
-            type="button" role="tab" aria-controls="opp-tabpanel" aria-selected={activeView === id} tabIndex={activeView === id ? 0 : -1}
-            className={`min-h-11 border-b-2 text-sm font-semibold transition-colors duration-200 ${activeView === id ? "border-white text-white" : "border-transparent text-white/65"}`}
-            onClick={() => onViewChange(id)} onKeyDown={(event) => {
-              if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-              event.preventDefault();
-              const next = event.key === "Home" ? "jobs" : event.key === "End" ? "events" : id === "jobs" ? "events" : "jobs";
-              onViewChange(next);
-              refs.current[next]?.focus();
-            }}>{label}</button>)}
-        </div>
-        {activeView === "jobs" && geminiConfigured && jobs.length > 0 && (
-          <button type="button" className="co-quiet" disabled={isCheckingLive} onClick={() => onCheckLiveDeadlines(jobs.slice(0, 4).map((item) => item.id))}>
-            {isCheckingLive ? "Checking deadlines…" : "Check live deadlines"}
-          </button>
-        )}
-      </div>
-      <div id="opp-tabpanel" role="tabpanel" aria-labelledby={`opp-tab-${activeView}`}>
-        <div className="my-4 flex flex-wrap gap-3">
-          <label className="text-sm text-white/80">Domain
-            <select className="co-input mt-1" value={domainFilter} onChange={(event) => setDomainFilter(event.target.value as DomainFilter)}>
-              <option value="recommended">{domain === "Exploring" ? "My streams" : `My domain · ${domain}`}</option>
-              <option value="all">All domains</option><option>Engineering</option><option>Medicine</option><option>Commerce</option>
-            </select>
-          </label>
-          {activeView === "events" && <>
-            <label className="text-sm text-white/80">Event type<select className="co-input mt-1" value={eventType} onChange={(event) => setEventType(event.target.value)}>
-              <option>All</option><option>Hackathon</option><option>Ideathon</option><option>Case Challenge</option>
-            </select></label>
-            <label className="text-sm text-white/80">Stage<select className="co-input mt-1" value={eventStage} onChange={(event) => setEventStage(event.target.value)}>
-              <option>All</option><option>Class 10</option><option>Bachelor&apos;s</option>
-            </select></label>
-          </>}
+    <section className="space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
+        <div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="accent">Opportunity Discovery</Badge>
+            <span className="font-mono text-xs text-[var(--text-muted)]">
+              {profile.stage} · {profileDomain} · {savedIds.length} saved
+            </span>
+          </div>
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-3xl">
+            Opportunities &amp; Events
+          </h1>
+          <p className="mt-1 max-w-2xl text-sm text-[var(--text-secondary)]">
+            Verified official programs and labeled sample events matched to your readiness, stage eligibility, and skill gaps.
+          </p>
         </div>
 
-        {liveStatusNote && activeView === "jobs" && <p role="status" className="mb-3 text-sm text-white/75">{liveStatusNote}</p>}
-        {activeView === "events" ? (
-          <ul className="divide-y divide-white/15">
-            {events.map((item) => <li key={item.id} className="grid gap-2 py-4 sm:grid-cols-[1fr_auto]">
-              <div><p className="text-xs text-white/65">Sample event · {item.eventType} · {item.format}</p>
-                <h2 className="mt-1 text-xl font-semibold tracking-tight">{item.title}</h2>
-                <p className="mt-1 text-sm text-white/75">{item.eligibleStages.join(", ")}</p>
-                <p className="mt-1 text-sm text-white/75">Practice deliverable: {item.deliverableExample}</p>
-                <p className="mt-1 text-sm text-white/65">{item.description}</p>
-              </div>
-              {item.officialPortalUrl && <a className="co-quiet self-start justify-self-start" href={item.officialPortalUrl}>Related official portal <ArrowUpRight size={15} /></a>}
-            </li>)}
-            {!events.length && <li className="py-4 text-sm text-white/70">No sample events match these filters.</li>}
-          </ul>
-        ) : profile ? (
-          <ul className="divide-y divide-white/15">
-            {jobs.map((item) => {
-              const live = groundedUpdates[item.id];
-              return <li key={item.id} className="grid gap-2 py-4 sm:grid-cols-[1fr_auto]">
-                <div><p className="text-xs font-medium text-white/65">{item.organization} · {item.category}</p>
-                  <h2 className="mt-1 text-lg font-medium">{item.title}</h2>
-                  <p className="mt-1 text-sm text-white/85">{item.eligibilityBadge}</p>
-                  <p className="mt-2 text-sm text-white/85"><strong>Prepare</strong> · {item.preparationGuidance.replace(/^Preparation(?: \([^)]*\))?:\s*/i, "")}</p>
-                  <p className="mt-1 text-sm text-white/70"><strong>Eligibility</strong> · {item.officialEligibilityRule.replace(/^Official eligibility:\s*/i, "")}</p>
-                  <p className="mt-1 text-xs text-white/65">{live ? live.verifiedDeadlineText : item.deadlineStatus}</p>
-                </div>
-                <a className="co-quiet self-start justify-self-start" href={item.officialUrl}>Official portal <ArrowUpRight size={15} /></a>
-              </li>;
-            })}
-            {!jobs.length && <li className="py-4 text-sm text-white/70">No opportunities match this domain.</li>}
-          </ul>
-        ) : <button type="button" className="co-primary" onClick={onGoOnboarding}>Set up your plan</button>}
-      </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {(["recommended", "all", "Engineering", "Medicine", "Commerce"] as const).map(
+            (filter) => (
+              <button
+                key={filter}
+                type="button"
+                onClick={() => setDomainFilter(filter)}
+                className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
+                  domainFilter === filter
+                    ? "border-[var(--accent-border)] bg-[var(--accent-subtle)] text-[var(--accent-bright)]"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                {filter === "recommended"
+                  ? "My Track"
+                  : filter === "all"
+                    ? "All Domains"
+                    : filter}
+              </button>
+            )
+          )}
+        </div>
+      </header>
+
+      <Tabs
+        value={activeView}
+        onValueChange={(val) => onViewChange(val as OpportunitiesView)}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <TabsList aria-label="Opportunity views">
+            <TabsTrigger value="jobs">
+              Jobs &amp; Internships ({filteredJobs.length})
+            </TabsTrigger>
+            <TabsTrigger value="events">
+              Events ({filteredEvents.length})
+            </TabsTrigger>
+          </TabsList>
+
+          {activeView === "jobs" && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                size="sm"
+                variant={savedOnly ? "accent" : "secondary"}
+                onClick={() => setSavedOnly((v) => !v)}
+              >
+                <Bookmark className="h-3.5 w-3.5" />
+                Saved ({savedIds.length})
+              </Button>
+              <Button
+                size="sm"
+                variant="secondary"
+                disabled={!geminiConfigured || filteredJobs.length === 0}
+                loading={isCheckingLive}
+                onClick={() =>
+                  void onCheckLiveDeadlines(filteredJobs.slice(0, 4).map((j) => j.id))
+                }
+              >
+                {!isCheckingLive && <Globe className="h-3.5 w-3.5" />}
+                {geminiConfigured ? "Check Live Deadlines" : "Live Grounding (Requires Key)"}
+              </Button>
+            </div>
+          )}
+        </div>
+
+        {liveStatusNote && <StateNotice className="mt-4" title={liveStatusNote} />}
+
+        <TabsContent value="jobs" className="space-y-4">
+          {filteredJobs.length === 0 ? (
+            <StateNotice
+              title={savedOnly ? "No saved opportunities match this filter" : "No listings match"}
+              description="Try switching to All Domains or clearing the Saved filter."
+            />
+          ) : (
+            <div className="grid gap-4 lg:grid-cols-2">
+              {filteredJobs.map((opp) => {
+                const isSaved = savedSet.has(opp.id);
+                const live = groundedUpdates[opp.id];
+                return (
+                  <Card key={opp.id} className="flex flex-col justify-between">
+                    <div>
+                      <CardHeader>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Badge variant="accent">{opp.domain}</Badge>
+                            <Badge
+                              variant={
+                                opp.isStageEligible
+                                  ? "success"
+                                  : opp.isPreparationTarget
+                                    ? "warning"
+                                    : "neutral"
+                              }
+                            >
+                              {opp.isStageEligible ? (
+                                <Check className="h-3 w-3" />
+                              ) : !opp.isPreparationTarget ? (
+                                <Lock className="h-3 w-3" />
+                              ) : null}
+                              {opp.isStageEligible
+                                ? "Eligible Now"
+                                : opp.isPreparationTarget
+                                  ? "Prepare First"
+                                  : "Future Stage"}
+                            </Badge>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <span className="font-mono text-xs font-semibold text-[var(--text-primary)]">
+                              {opp.readinessScore}% match
+                            </span>
+                            <button
+                              type="button"
+                              aria-label={isSaved ? "Remove saved opportunity" : "Save opportunity"}
+                              aria-pressed={isSaved}
+                              onClick={() => onToggleSave(opp.id)}
+                              className={`inline-flex h-7 w-7 items-center justify-center rounded-md border transition-colors ${
+                                isSaved
+                                  ? "border-[var(--accent-border)] bg-[var(--accent-subtle)] text-[var(--accent-bright)]"
+                                  : "border-[var(--border-subtle)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                              }`}
+                            >
+                              <Bookmark className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+
+                        <CardTitle className="mt-2 text-base">{opp.title}</CardTitle>
+                        <CardDescription>
+                          {opp.organization} · {opp.category}
+                        </CardDescription>
+                      </CardHeader>
+
+                      <CardContent className="space-y-3 text-xs">
+                        <p className="text-[var(--text-secondary)]">
+                          <strong className="text-[var(--text-primary)]">
+                            Eligibility:
+                          </strong>{" "}
+                          {opp.officialEligibilityRule}
+                        </p>
+
+                        <div className="flex flex-wrap gap-1.5">
+                          {opp.matchedSkills.map((s) => (
+                            <Badge key={s} variant="success">
+                              ✓ {s}
+                            </Badge>
+                          ))}
+                          {opp.missingSkills.map((s) => (
+                            <Badge key={s} variant="neutral">
+                              Gap: {s}
+                            </Badge>
+                          ))}
+                        </div>
+
+                        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-[11px] text-[var(--text-secondary)]">
+                          {live ? (
+                            <span>
+                              <strong className="text-[var(--status-success)]">
+                                Live Grounded:
+                              </strong>{" "}
+                              {live.verifiedDeadlineText} ({live.sourceNote})
+                            </span>
+                          ) : (
+                            <span>
+                              <strong>Cycle:</strong> {opp.typicalCycle} ·{" "}
+                              {opp.deadlineStatus}
+                            </span>
+                          )}
+                        </div>
+                      </CardContent>
+                    </div>
+
+                    <div className="flex items-center justify-between border-t border-[var(--border-subtle)] px-5 py-3 text-xs">
+                      <span className="text-[var(--text-muted)]">{opp.sourceLabel}</span>
+                      <a
+                        href={opp.officialUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1 font-medium text-[var(--accent-bright)] hover:underline"
+                      >
+                        Official source
+                        <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    </div>
+                  </Card>
+                );
+              })}
+            </div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="events" className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            {(["All", "Hackathon", "Ideathon", "Case Challenge"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setEventTypeFilter(t)}
+                className={`rounded-md border px-2.5 py-1 text-xs font-medium ${
+                  eventTypeFilter === t
+                    ? "border-[var(--accent-border)] bg-[var(--accent-subtle)] text-[var(--accent-bright)]"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
+                }`}
+              >
+                {t}
+              </button>
+            ))}
+            <span className="mx-1 text-[var(--border-strong)]">|</span>
+            {(["All", "Class 10", "Bachelor's"] as const).map((st) => (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setEventStageFilter(st)}
+                className={`rounded-md border px-2.5 py-1 text-xs font-medium ${
+                  eventStageFilter === st
+                    ? "border-[var(--accent-border)] bg-[var(--accent-subtle)] text-[var(--accent-bright)]"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
+                }`}
+              >
+                {st}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            {filteredEvents.map((ev) => (
+              <Card key={ev.id}>
+                <CardHeader>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <Badge variant="accent">{ev.domain}</Badge>
+                      <Badge variant="neutral">{ev.eventType}</Badge>
+                    </div>
+                    <Badge variant="warning">Sample event</Badge>
+                  </div>
+                  <CardTitle className="mt-2 text-base">{ev.title}</CardTitle>
+                  <CardDescription>
+                    {ev.format}
+                    {ev.officialPortalName ? ` · ${ev.officialPortalName}` : ""}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-2 text-xs text-[var(--text-secondary)]">
+                  <p>{ev.description}</p>
+                  <p className="text-[11px] text-[var(--text-primary)]">
+                    <strong>Deliverable:</strong> {ev.deliverableExample}
+                  </p>
+                  <p className="font-mono text-[11px] text-[var(--text-muted)]">
+                    Eligible: {ev.eligibleStages.join(", ")}
+                  </p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </TabsContent>
+      </Tabs>
     </section>
   );
 }

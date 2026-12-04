@@ -1,12 +1,8 @@
 "use client";
 
-import { useRef } from "react";
 import dynamic from "next/dynamic";
+import { Map } from "lucide-react";
 import {
-  Map,
-} from "lucide-react";
-import {
-  FOCUS_RING,
   resolveProfileDomain,
   type CertificateEvidence,
   type CourseEntry,
@@ -16,10 +12,16 @@ import {
   type StudentProfile,
 } from "@/lib/domain-config";
 import { computeRoadmapProgress } from "@/lib/workspace-state";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton, StateNotice } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const SubtabFallback = () => (
-  <div className="rounded-xl border border-white/12 bg-[#050508] p-6 text-xs text-white/55">
-    Loading section...
+  <div className="space-y-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6">
+    <Skeleton className="h-5 w-48" />
+    <Skeleton className="h-32 w-full" />
   </div>
 );
 
@@ -106,201 +108,160 @@ export function RoadmapPanel({
   onUpdateCourses,
   onGoRecommendations,
 }: RoadmapPanelProps) {
-  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-
   if (!profile) {
     return (
-      <section className="rounded-xl border border-white/12 bg-[#050508] p-8 text-center">
-        <Map className="mx-auto h-9 w-9 text-white/45" aria-hidden="true" />
-        <h1 className="mt-3 text-lg font-semibold text-white">
-          Complete Onboarding First
-        </h1>
-        <p className="mx-auto mt-1 max-w-md text-sm text-white/60">
-          Set your stage and domain first so Career Ops can build your roadmap, skills, projects, certifications, and coursework.
-        </p>
-        <button
-          type="button"
-          onClick={onGoRecommendations}
-          className={`mt-4 rounded-xl border border-white/30 bg-[#0C2042] px-4 py-2 text-sm font-semibold text-white hover:border-white/60 ${FOCUS_RING}`}
-        >
-          View Career Paths
-        </button>
-      </section>
+      <StateNotice
+        title="Complete onboarding first"
+        description="Set your academic stage and pathway before opening your roadmap, skills matrix, projects, certifications, and coursework."
+        action={
+          <Button size="sm" onClick={onGoRecommendations}>
+            View Career Paths
+          </Button>
+        }
+      />
     );
   }
 
   const progress = computeRoadmapProgress(roadmap);
-  const hasUpcomingMilestones =
-    progress.inProgressMilestones + progress.todoMilestones > 0;
   const domain = resolveProfileDomain(profile.stage, profile.domain);
 
-  const handleTabKeyDown = (
-    e: React.KeyboardEvent<HTMLButtonElement>,
-    idx: number
-  ) => {
-    let nextIdx: number | null = null;
-    if (e.key === "ArrowRight") nextIdx = (idx + 1) % SUBTABS.length;
-    else if (e.key === "ArrowLeft")
-      nextIdx = (idx - 1 + SUBTABS.length) % SUBTABS.length;
-    else if (e.key === "Home") nextIdx = 0;
-    else if (e.key === "End") nextIdx = SUBTABS.length - 1;
-    if (nextIdx === null) return;
-    e.preventDefault();
-    const nextTab = SUBTABS[nextIdx];
-    onSubtabChange(nextTab.id);
-    tabRefs.current[nextTab.id]?.focus();
-  };
-
   return (
-    <section className="co-enter space-y-4">
-      {/* Page Header */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <section className="space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border-subtle)] pb-4">
         <div>
-          <h1 className="co-heading">
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="accent">Interactive Roadmap</Badge>
+            <span className="font-mono text-xs text-[var(--text-muted)]">
+              {profile.stage} · {domain}
+            </span>
+          </div>
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-[var(--text-primary)] sm:text-3xl">
             Your Roadmap
           </h1>
-          <p className="mt-1 text-sm text-white/60">
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
             {roadmap
-              ? `${roadmap.pathTitle} · ${roadmap.weeklyHours} hrs/wk · ${progress.completedMilestones}/${progress.totalMilestones} milestones`
-              : "A structured path of skills, projects, certifications, and coursework for your goal."}
+              ? `${roadmap.pathTitle} · ${roadmap.weeklyHours}h/wk · ${progress.completedMilestones}/${progress.totalMilestones} milestones`
+              : "Choose a recommended path to build your interactive prerequisite graph."}
           </p>
         </div>
 
-      </div>
+        {roadmap && (
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="neutral">
+              {roadmap.provider === "agy-cli"
+                ? "Antigravity CLI (Local)"
+                : roadmap.provider === "demo"
+                  ? "Demo Sample"
+                  : "Gemini API"}
+            </Badge>
+            <Badge variant="success" className="font-mono">
+              {progress.percentComplete}% complete
+            </Badge>
+          </div>
+        )}
+      </header>
 
-      {/* Shared Five Tabs Above Content */}
-      <div
-        role="tablist"
-        aria-label="Roadmap Views"
-        className="flex flex-wrap gap-x-3 border-b border-white/15"
+      <Tabs
+        value={activeSubtab}
+        onValueChange={(val) => onSubtabChange(val as RoadmapSubtab)}
       >
-        {SUBTABS.map((tab, idx) => {
-          const active = activeSubtab === tab.id;
-          return (
-            <button
-              key={tab.id}
-              ref={(el) => {
-                tabRefs.current[tab.id] = el;
-              }}
-              id={`roadmap-tab-${tab.id}`}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              aria-controls="roadmap-tabpanel"
-              tabIndex={active ? 0 : -1}
-              onClick={() => onSubtabChange(tab.id)}
-              onKeyDown={(e) => handleTabKeyDown(e, idx)}
-              className={`min-h-10 border-b-2 px-1 text-sm font-semibold transition-colors duration-200 ${FOCUS_RING} ${
-                active
-                  ? "border-white text-white"
-                  : "border-transparent text-white/65 hover:text-white"
-              }`}
-            >
+        <TabsList aria-label="Roadmap views">
+          {SUBTABS.map((tab) => (
+            <TabsTrigger key={tab.id} value={tab.id}>
               {tab.label}
-            </button>
-          );
-        })}
-      </div>
+            </TabsTrigger>
+          ))}
+        </TabsList>
 
-      <div
-        id="roadmap-tabpanel"
-        role="tabpanel"
-        aria-labelledby={`roadmap-tab-${activeSubtab}`}
-        className="space-y-6"
-      >
-
-      {activeSubtab === "skills" && (
-        <SkillsEvidenceTab
-          profile={profile}
-          roadmap={roadmap}
-          projects={projects}
-          certificates={certificates}
-        />
-      )}
-
-      {activeSubtab === "projects" && (
-        <ProjectsTab
-          profile={profile}
-          roadmap={roadmap}
-          projects={projects}
-          onProjectEvaluated={onProjectEvaluated}
-        />
-      )}
-
-      {activeSubtab === "certifications" && (
-        <CertificationsTab
-          profile={profile}
-          certificates={certificates}
-          onAttachCertificate={onAttachCertificate}
-          onReviewCertificate={onReviewCertificate}
-        />
-      )}
-
-      {activeSubtab === "coursework" && (
-        <CourseworkTab
-          profile={profile}
-          roadmap={roadmap}
-          courses={courses}
-          isProposingRevision={false}
-          onUpdateCourses={onUpdateCourses}
-          onProposeRevisionFromCoursework={async (hours, rsn) => {
-            await onProposeRevision(hours, rsn);
-          }}
-        />
-      )}
-
-      {activeSubtab === "overview" && !roadmap && (
-        <div className="rounded-xl border border-white/12 bg-[#050508] p-8 text-center">
-          <Map className="mx-auto h-9 w-9 text-white/45" />
-          <h3 className="mt-3 text-lg font-semibold text-white">
-            No Active Roadmap Yet
-          </h3>
-          <p className="mx-auto mt-1 max-w-md text-sm text-white/60">
-            Choose a recommended career path to build your branching prerequisite skill tree. Skills, Certifications, and Coursework tabs remain available anytime.
-          </p>
-          <button
-            type="button"
-            onClick={onGoRecommendations}
-            className={`mt-4 rounded-xl border border-white/35 bg-[#0C2042] px-4 py-2 text-sm font-semibold text-white hover:border-white/70 ${FOCUS_RING}`}
-          >
-            View Career Paths
-          </button>
-        </div>
-      )}
-
-      {activeSubtab === "overview" && roadmap && (
-        <>
-          <SkillTreeOverview
-            initialMilestoneId={linkedMilestoneId}
-            roadmap={roadmap}
-            domain={domain}
-            projects={projects}
-            onMilestoneStatusChange={onMilestoneStatusChange}
-            onJumpToProjects={() => onSubtabChange("projects")}
-          />
-
-          {revisionHistory.length > 0 && (
-            <div className="rounded-xl border border-white/12 bg-[#050508] p-5">
-              <h3 className="text-sm font-semibold text-white">
-                Approved Revision Log
+        <TabsContent value="overview" className="space-y-5">
+          {!roadmap ? (
+            <Card className="p-8 text-center">
+              <Map className="mx-auto h-8 w-8 text-[var(--text-muted)]" />
+              <h3 className="mt-3 text-base font-semibold text-[var(--text-primary)]">
+                No Active Roadmap Yet
               </h3>
-              <ul className="mt-2 space-y-1.5 text-xs text-white/65">
-                {revisionHistory.map((item) => (
-                  <li key={item.id}>
-                    {new Date(item.appliedAt).toLocaleString()} ·{" "}
-                    <strong className="text-white">
-                      {item.previousWeeklyHours} → {item.newWeeklyHours} hrs/wk
-                    </strong>{" "}
-                    · Preserved {item.preservedCompletedCount} completed milestone(s) ·{" "}
-                    {item.timelineImpact}
-                  </li>
-                ))}
-              </ul>
-            </div>
+              <p className="mx-auto mt-1 max-w-md text-xs text-[var(--text-secondary)]">
+                Choose a career path to generate your interactive React Flow milestone graph. Skills, Certifications, and Coursework remain available anytime.
+              </p>
+              <Button className="mt-4" size="sm" onClick={onGoRecommendations}>
+                View Career Paths
+              </Button>
+            </Card>
+          ) : (
+            <>
+              <SkillTreeOverview
+                roadmap={roadmap}
+                domain={domain}
+                projects={projects}
+                linkedMilestoneId={linkedMilestoneId}
+                onMilestoneStatusChange={onMilestoneStatusChange}
+                onJumpToProjects={() => onSubtabChange("projects")}
+              />
+
+              {revisionHistory.length > 0 && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Approved Revision History</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <ul className="space-y-1.5 text-xs text-[var(--text-secondary)]">
+                      {revisionHistory.map((item) => (
+                        <li key={item.id}>
+                          {new Date(item.appliedAt).toLocaleString()} ·{" "}
+                          <strong className="font-mono text-[var(--text-primary)]">
+                            {item.previousWeeklyHours} → {item.newWeeklyHours}h/wk
+                          </strong>{" "}
+                          · Preserved {item.preservedCompletedCount} completed milestone(s)
+                        </li>
+                      ))}
+                    </ul>
+                  </CardContent>
+                </Card>
+              )}
+            </>
           )}
-        </>
-      )}
-      </div>
+        </TabsContent>
+
+        <TabsContent value="skills">
+          <SkillsEvidenceTab
+            profile={profile}
+            roadmap={roadmap}
+            projects={projects}
+            certificates={certificates}
+          />
+        </TabsContent>
+
+        <TabsContent value="projects">
+          <ProjectsTab
+            profile={profile}
+            roadmap={roadmap}
+            projects={projects}
+            onProjectEvaluated={onProjectEvaluated}
+          />
+        </TabsContent>
+
+        <TabsContent value="certifications">
+          <CertificationsTab
+            profile={profile}
+            certificates={certificates}
+            onAttachCertificate={onAttachCertificate}
+            onReviewCertificate={onReviewCertificate}
+          />
+        </TabsContent>
+
+        <TabsContent value="coursework">
+          <CourseworkTab
+            profile={profile}
+            roadmap={roadmap}
+            courses={courses}
+            isProposingRevision={false}
+            onUpdateCourses={onUpdateCourses}
+            onProposeRevisionFromCoursework={async (hours, rsn) => {
+              await onProposeRevision(hours, rsn);
+            }}
+          />
+        </TabsContent>
+      </Tabs>
     </section>
   );
 }

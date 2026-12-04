@@ -22,6 +22,7 @@ export type WorkspaceTab =
   | "dashboard"
   | "recommendations"
   | "roadmap"
+  | "twin"
   | "events"
   | "radar";
 
@@ -33,6 +34,7 @@ export interface PersistedWorkspaceState {
   roadmap: RoadmapPlan | null;
   pendingRevision: ProposedRevision | null;
   taskProgress?: Record<string, string>;
+  savedOpportunityIds?: string[];
   revisionHistory: Array<{
     id: string;
     appliedAt: string;
@@ -56,6 +58,7 @@ export function createEmptyWorkspaceState(): PersistedWorkspaceState {
     selectedPathId: null,
     roadmap: null,
     pendingRevision: null,
+    savedOpportunityIds: [],
     revisionHistory: [],
     projects: [],
     certificates: [],
@@ -332,6 +335,9 @@ export function loadWorkspaceState(): PersistedWorkspaceState {
       taskProgress: parsed.taskProgress && typeof parsed.taskProgress === "object"
         ? Object.fromEntries(Object.entries(parsed.taskProgress).filter(([, date]) => typeof date === "string"))
         : {},
+      savedOpportunityIds: Array.isArray(parsed.savedOpportunityIds)
+        ? parsed.savedOpportunityIds.filter((x): x is string => typeof x === "string")
+        : [],
       pendingRevision:
         parsed.pendingRevision && typeof parsed.pendingRevision === "object"
           ? parsed.pendingRevision
