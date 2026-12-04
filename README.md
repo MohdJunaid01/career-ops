@@ -10,8 +10,11 @@ The study-planner interface was refined using [Unslop by Damir Sokolovsky](https
 
 ## Screenshots
 
-### Homepage & Onboarding Entry
+### Homepage & Interactive Simulator
 ![Career Ops Homepage](docs/screenshots/home.png)
+
+### Animated Left Navigation (GSAP StaggeredMenu)
+![Animated Left Navigation](docs/screenshots/navigation.png)
 
 ### Compare Career Paths
 ![Compare Career Paths](docs/screenshots/career-paths.png)
@@ -34,8 +37,8 @@ The study-planner interface was refined using [Unslop by Damir Sokolovsky](https
 
 ## How the Solution Works
 
-1. **Homepage → Get Started**: A left-aligned entry screen introduces the planner with a type-in headline and **Get Started** CTA leading into Step 1 of onboarding (or **Try a sample plan** for instant 1st-Year Engineering, Medicine, Commerce, and Class 10 presets).
-2. **3-Step Onboarding**: Collects academic stage, pathway/stream, interests, existing skills, weekly study hours (`2–50h`), planning horizon (`4–24` weeks), and budget tier (`$0 / Free only`, `Low (< $25/mo)`, `Flexible`).
+1. **Homepage → Get Started**: A product landing page with a type-in headline, **Get Started** CTA, sample presets, and an interactive study-week simulator across Engineering, Medicine, and Commerce.
+2. **4-Step Progressive Onboarding**: Collects academic stage, pathway/stream (with Class 10 stream branching and one-click **Change Stream** support), interests, existing skills, weekly study hours (`2–50h`), planning horizon (`4–24` weeks), and budget tier (`$0 / Free only`, `Low (< $25/mo)`, `Flexible`).
 3. **Career Paths**: Compares three ranked paths with fit scores, rationale, prerequisites, time estimates, and trade-offs. Selecting a path generates a milestone roadmap and lands on **This Week**.
 4. **This Week & Check-in**: Displays a visual hours budget (`logged`, `planned`, `open`), the single highest-priority next task, a weekly checklist, and a **Check in** form to propose and approve/decline availability revisions.
 5. **Opportunities**: Separates **Events** (filterable ideathons, hackathons, and case challenges clearly labeled as sample events) and **Jobs & Internships** (stage/domain-filtered curated official sources, with optional Gemini live deadline grounding when configured).
