@@ -20,7 +20,12 @@ import {
   UserCheck,
   X,
 } from "lucide-react";
-import type { RuntimeMode, StudentProfile } from "@/lib/domain-config";
+import {
+  resolveProfileDomain,
+  type CareerDomain,
+  type RuntimeMode,
+  type StudentProfile,
+} from "@/lib/domain-config";
 import type { WorkspaceTab } from "@/lib/workspace-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -72,6 +77,7 @@ export function WorkspaceShell({
   onNavigateTab,
   onBrandClick,
   onResetWorkspace,
+  onSwitchDomain,
   agentDrawer,
   children,
 }: {
@@ -94,6 +100,7 @@ export function WorkspaceShell({
   onNavigateTab: (tab: WorkspaceTab) => void;
   onBrandClick: () => void;
   onResetWorkspace: () => void;
+  onSwitchDomain: (domain: CareerDomain) => void;
   agentDrawer: ReactNode;
   children: ReactNode;
 }) {
@@ -418,6 +425,40 @@ export function WorkspaceShell({
                     : "Gemini API is configured server-side for live grounding."}
               </p>
             </div>
+            {profile && (
+              <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-3">
+                <p className="font-medium text-[var(--text-primary)]">
+                  Change Stream / Pathway
+                </p>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {(
+                    [
+                      ...(profile.stage === "Class 10"
+                        ? [{ id: "Exploring" as const, label: "All Streams" }]
+                        : []),
+                      { id: "Engineering" as const, label: "Engineering" },
+                      { id: "Medicine" as const, label: "Medicine" },
+                      { id: "Commerce" as const, label: "Commerce" },
+                    ] as const
+                  ).map((item) => {
+                    const active =
+                      resolveProfileDomain(profile.stage, profile.domain) ===
+                      item.id;
+                    return (
+                      <Button
+                        key={item.id}
+                        size="sm"
+                        variant={active ? "accent" : "secondary"}
+                        disabled={active}
+                        onClick={() => onSwitchDomain(item.id)}
+                      >
+                        {item.label}
+                      </Button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             <div className="flex flex-wrap gap-2 pt-2">
               {profile && (
                 <Button

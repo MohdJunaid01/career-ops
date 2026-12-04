@@ -212,20 +212,27 @@ export function OnboardingPanel({
           {STEPS.map((s, idx) => {
             const done = idx < currentIdx;
             const active = idx === currentIdx;
+            const canJump =
+              s.id === "stage" ||
+              (s.id === "pathway" && Boolean(stage)) ||
+              ((s.id === "focus" || s.id === "schedule") && Boolean(stage && domain));
             return (
               <li key={s.id} className="flex items-center gap-1.5">
-                <span
-                  className={`inline-flex h-6 items-center gap-1 rounded-md border px-2 font-mono text-[11px] transition-colors ${
+                <button
+                  type="button"
+                  disabled={!canJump}
+                  onClick={() => canJump && go(s.id)}
+                  className={`inline-flex h-6 items-center gap-1 rounded-md border px-2 font-mono text-[11px] transition-colors disabled:pointer-events-none ${
                     active
                       ? "border-[var(--accent-border)] bg-[var(--accent-subtle)] font-semibold text-[var(--accent-bright)]"
-                      : done
-                        ? "border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-primary)]"
+                      : done || canJump
+                        ? "border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-primary)] hover:border-[var(--accent-border)]"
                         : "border-[var(--border-subtle)] text-[var(--text-muted)]"
                   }`}
                 >
                   {done ? <Check className="h-3 w-3" /> : `0${idx + 1}`}
                   <span className="hidden sm:inline">{s.label}</span>
-                </span>
+                </button>
               </li>
             );
           })}

@@ -83,6 +83,10 @@ export function CareerOpsWorkspace() {
           setSettingsOpen(false);
           ws.handleResetWorkspace();
         }}
+        onSwitchDomain={(domain) => {
+          setSettingsOpen(false);
+          void ws.handleSwitchDomain(domain);
+        }}
         agentDrawer={
           <CareerAgentPanel
             state={ws.state}
@@ -176,6 +180,7 @@ export function CareerOpsWorkspace() {
                     : Promise.resolve()
                 }
                 onSelectPath={ws.handleSelectPath}
+                onSwitchDomain={ws.handleSwitchDomain}
                 onGoOnboarding={() => ws.navigateToTab("onboarding")}
               />
             )}

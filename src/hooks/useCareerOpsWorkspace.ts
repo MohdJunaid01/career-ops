@@ -2,9 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
+  DOMAIN_CONTEXT_RULES,
+  getDefaultGoalForContext,
   getProfileAnalysisKey,
   resolveProfileDomain,
   type ActivityEvent,
+  type CareerDomain,
   type CareerRecommendation,
   type CertificateEvidence,
   type CourseEntry,
@@ -302,6 +305,18 @@ export function useCareerOpsWorkspace() {
     if (!analysisUnchanged) {
       await fetchRecommendations(profile, false, true);
     }
+  };
+
+  const handleSwitchDomain = async (nextDomain: CareerDomain) => {
+    if (!state.profile) return;
+    const effective = resolveProfileDomain(state.profile.stage, nextDomain);
+    const rules = DOMAIN_CONTEXT_RULES[effective];
+    await handleSaveAndAnalyze({
+      ...state.profile,
+      domain: nextDomain,
+      targetGoal: getDefaultGoalForContext(state.profile.stage, nextDomain),
+      interests: rules.interestPresets.slice(0, 2),
+    });
   };
 
   const handleSelectPath = async (selectedPath: CareerRecommendation) => {
@@ -642,6 +657,7 @@ export function useCareerOpsWorkspace() {
     fetchRecommendations,
     handleExplainRecommendations,
     handleSaveAndAnalyze,
+    handleSwitchDomain,
     handleSelectPath,
     handleToggleWeeklyTask,
     handleMilestoneStatusChange,

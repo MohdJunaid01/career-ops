@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ArrowRight, CheckCircle2, Columns3, RefreshCw, Sparkles } from "lucide-react";
 import {
   resolveProfileDomain,
+  type CareerDomain,
   type CareerRecommendation,
   type RecommendationsResponse,
   type StudentProfile,
@@ -24,6 +25,7 @@ export function RecommendationsPanel({
   onExplain,
   explanationStatus,
   onSelectPath,
+  onSwitchDomain,
   onGoOnboarding,
 }: {
   profile: StudentProfile | null;
@@ -36,6 +38,7 @@ export function RecommendationsPanel({
   onExplain?: () => Promise<void>;
   explanationStatus?: "loading" | "unavailable";
   onSelectPath: (path: CareerRecommendation) => Promise<void>;
+  onSwitchDomain: (domain: CareerDomain) => Promise<void>;
   onGoOnboarding: () => void;
 }) {
   const [showCompareTable, setShowCompareTable] = useState(false);
@@ -55,6 +58,14 @@ export function RecommendationsPanel({
   }
 
   const domain = resolveProfileDomain(profile.stage, profile.domain);
+  const streamChoices: Array<{ id: CareerDomain; label: string }> = [
+    ...(profile.stage === "Class 10"
+      ? [{ id: "Exploring" as const, label: "All Streams" }]
+      : []),
+    { id: "Engineering", label: "Engineering" },
+    { id: "Medicine", label: "Medicine" },
+    { id: "Commerce", label: "Commerce" },
+  ];
 
   return (
     <section className="space-y-6">
@@ -74,6 +85,29 @@ export function RecommendationsPanel({
               ? recommendations.studentSummary
               : "Evaluating fit scores, prerequisites, and skill gaps for your profile."}
           </p>
+          <div className="mt-3 flex flex-wrap items-center gap-1.5">
+            <span className="mr-1 font-mono text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+              Change Stream:
+            </span>
+            {streamChoices.map((choice) => {
+              const active = domain === choice.id;
+              return (
+                <button
+                  key={choice.id}
+                  type="button"
+                  disabled={isGeneratingRecs || active}
+                  onClick={() => void onSwitchDomain(choice.id)}
+                  className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors disabled:cursor-default ${
+                    active
+                      ? "border-[var(--accent-border)] bg-[var(--accent-subtle)] text-[var(--accent-bright)]"
+                      : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--border-default)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  {choice.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
