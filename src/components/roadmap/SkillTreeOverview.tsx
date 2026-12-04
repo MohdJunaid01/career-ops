@@ -83,6 +83,11 @@ function MilestoneFlowNode({ data }: NodeProps<Node<MilestoneNodeData>>) {
 
 const NODE_TYPES = { milestoneNode: MilestoneFlowNode };
 
+function isMilestoneUnlocked(milestones: RoadmapMilestone[], idx: number): boolean {
+  if (idx < 2) return true;
+  return milestones[idx - 2]?.status === "completed";
+}
+
 export function SkillTreeOverview({
   roadmap,
   domain,
@@ -106,12 +111,6 @@ export function SkillTreeOverview({
   const selectedMilestone =
     milestones.find((m) => m.id === selectedId) ?? milestones[0];
 
-  const isUnlocked = (idx: number): boolean => {
-    if (idx < 2) return true;
-    const prereqIdx = idx - 2;
-    return milestones[prereqIdx]?.status === "completed";
-  };
-
   const { nodes, edges } = useMemo(() => {
     const builtNodes: Array<Node<MilestoneNodeData>> = milestones.map((m, idx) => {
       const col = idx % 2;
@@ -123,7 +122,7 @@ export function SkillTreeOverview({
         data: {
           milestone: m,
           index: idx,
-          unlocked: isUnlocked(idx),
+          unlocked: isMilestoneUnlocked(milestones, idx),
           selected: m.id === selectedMilestone?.id,
         },
         draggable: false,
@@ -152,7 +151,8 @@ export function SkillTreeOverview({
   }, [milestones, selectedMilestone?.id]);
 
   const selectedIdx = milestones.findIndex((m) => m.id === selectedMilestone?.id);
-  const selectedUnlocked = selectedIdx >= 0 ? isUnlocked(selectedIdx) : true;
+  const selectedUnlocked =
+    selectedIdx >= 0 ? isMilestoneUnlocked(milestones, selectedIdx) : true;
   const linkedProject = projects.find((p) => p.milestoneId === selectedMilestone?.id);
 
   return (
